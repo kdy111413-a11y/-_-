@@ -298,11 +298,12 @@ function aim(e){const r=cv.getBoundingClientRect();return[(e.clientX-r.left)/r.w
 cv.addEventListener('pointerdown',e=>{e.preventDefault();if(state=='play')dash(...aim(e))});
 $('go').onclick=()=>{if(performance.now()-overAt>900)start()};
 const API='https://auxfgtovbtggtyozbkmx.supabase.co/rest/v1/scores',KEY='sb_publishable_lozeeLxNcKJuFbaRjW1X_w_GvEb_yKQ';
+const authHeaders={apikey:KEY,Authorization:'Bearer '+KEY};
 try{$('nick').value=localStorage.getItem('flashNick')||''}catch(e){}
 $('nick').onchange=()=>{try{localStorage.setItem('flashNick',$('nick').value)}catch(e){}};
 async function loadRank(){
  try{
-  const res=await fetch(API+'?select=name,char,score&order=score.desc,created_at.asc&limit=10',{headers:{apikey:KEY}});
+  const res=await fetch(API+'?select=name,char,score&order=score.desc,created_at.asc&limit=10',{headers:authHeaders});
   if(!res.ok)throw 0;
   const rows=await res.json();
   $('rank').textContent='🏆 랭킹 TOP 10\n'+(rows.map((r,i)=>(i+1)+'. '+r.name+' ('+['섬광','미쿠','테토'][r.char]+') '+r.score+'점').join('\n')||'아직 기록이 없어요.');
@@ -311,12 +312,14 @@ async function loadRank(){
 async function submit(){
  if(score<=0)return;
  try{
-  const res=await fetch(API,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({name:$('nick').value.trim().slice(0,10)||'익명',char:sel,score})});
+  const res=await fetch(API,{method:'POST',headers:{...authHeaders,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({name:$('nick').value.trim().slice(0,10)||'익명',char:sel,score})});
   if(!res.ok)throw 0;
   loadRank();
  }catch(e){$('rank').textContent='점수를 저장하지 못했어요.'}
 }
 loadRank();
+setInterval(()=>{if(document.visibilityState==='visible')loadRank()},15000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')loadRank()});
 resize();requestAnimationFrame(loop);
 </script>
 </body>
