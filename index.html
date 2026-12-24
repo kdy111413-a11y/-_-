@@ -47,7 +47,7 @@ input{display:none}
 </div>
 <script>
 const $=id=>document.getElementById(id),cv=$('c');let g=cv.getContext('2d');const TAU=Math.PI*2;
-let bossAt,bossN,missiles=[],drills=[],W=520,cam={x:0,y:0},U,nextAug,H=700,S=1,state='menu',P,foes=[],shots=[],fx=[],rings=[],cuts=[],ghosts=[],score=0,combo=0,comboT=0,fever=0,time=0,spawnT=0,stop=0,shake=0,flash=0,dashId=0,best=0,ac,overAt=0;
+let bossAt,bossN,foeId=0,missiles=[],drills=[],W=520,cam={x:0,y:0},U,nextAug,H=700,S=1,state='menu',P,foes=[],shots=[],fx=[],rings=[],cuts=[],ghosts=[],score=0,combo=0,comboT=0,fever=0,time=0,spawnT=0,stop=0,shake=0,flash=0,dashId=0,best=0,ac,overAt=0;
 try{best=+localStorage.getItem('flashBest')||0}catch(e){}
 const rnd=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function resize(){const d=Math.min(1.5,devicePixelRatio||1);cv.width=cv.clientWidth*d;cv.height=cv.clientHeight*d;S=Math.min(cv.width,cv.height)/520;W=cv.width/S;H=cv.height/S}
@@ -59,11 +59,11 @@ function sfx(f,to,len,type='sawtooth',vol=.1){
  o.connect(v).connect(ac.destination);o.start(t);o.stop(t+len)}catch(e){}
 }
 function start(){
- P={x:200,y:H/2,tx:200,ty:H/2,dash:false,safe:0,hp:3,maxHp:3,next:null,en:3,cd:0,swing:0,stun:0,side:1,a:0,charge:-1,px:200,py:0,ux:0,uy:-1};
- cam={x:P.x-W/2,y:P.y-H/2};U={max:3,regen:1,wide:0,refund:.35,shock:0,R:0,twin:0,dist:0,drillBounces:1,boom:0,missile:0};nextAug=20;
+ P={x:200,y:H/2,tx:200,ty:H/2,dash:false,safe:0,hp:50,maxHp:50,next:null,en:3,cd:0,swing:0,stun:0,side:1,a:0,charge:-1,px:200,py:0,ux:0,uy:-1};
+ cam={x:P.x-W/2,y:P.y-H/2};U={max:3,regen:1,wide:0,refund:.2,shock:0,R:0,twin:0,dist:0,drillBounces:1,boom:0,missile:0,atk:sel===1?8:sel===2?7:10,lv:{}};nextAug=20;
  if(!sel){U.max=P.en=4;U.wide=6;U.regen=1.15}
  bossAt=45;bossN=1;missiles=[];drills=[];P.mt=0;
- foes=[];shots=[];fx=[];rings=[];cuts=[];ghosts=[];score=combo=comboT=fever=time=0;spawnT=.3;
+ foes=[];foeId=0;shots=[];fx=[];rings=[];cuts=[];ghosts=[];score=combo=comboT=fever=time=0;spawnT=.3;
  state='play';$('menu').style.display='none';sfx(200,900,.3);
 }
 function dash(x,y){
@@ -84,32 +84,23 @@ function blast(R,c){
 function sweepR(){return(fever>0?115:85)+U.R}
 function sweep(){P.swing=.25;sfx(600,1500,.18,'triangle',.12);blast(sweepR(),'#21e6d8')}
 const AUG=[
- [-1,'단단한 몸','하트 +1',()=>{P.hp++;P.maxHp++}],
- [-1,'넓은 주머니','게이지 +1칸',()=>U.max++],
- [-1,'빠른 호흡','게이지 회복 30% 증가',()=>U.regen+=.3],
- [-1,'긴 칼날','돌진 베기 폭 증가',()=>U.wide+=8],
- [0,'착지 충격파','돌진이 끝날 때 주변을 벱니다',()=>U.shock+=55],
- [0,'유도탄','적을 쫓는 탄 발사, 고를 때마다 +1발',()=>U.missile++],
- [0,'흡수의 섬광','처치할 때 게이지 더 회복',()=>U.refund+=.25],
- [1,'긴 트윈테일','회전 범위 증가',()=>U.R+=25],
- [1,'두 번 회전','회전이 한 번 더 나갑니다',()=>U.twin++],
- [1,'가벼운 발','돌진 거리 증가',()=>U.dist+=60],
- [2,'연쇄 드릴','발사한 드릴이 튕기는 횟수 +1',()=>U.drillBounces++],
- [2,'거대 드릴','드릴 폭 증가',()=>U.wide+=14],
- [2,'강화 드릴','드릴 공격 폭 증가',()=>U.wide+=14]
+ [-1,'공격력 강화','모든 캐릭터 공격력 +2',()=>U.atk+=2,5],[-1,'체력 강화','최대 체력 +10 및 체력 회복',()=>{P.maxHp+=10;P.hp=Math.min(P.maxHp,P.hp+10)},5],[-1,'단단한 몸','최대 체력 +5 및 체력 회복',()=>{P.maxHp+=5;P.hp=Math.min(P.maxHp,P.hp+5)},4],[-1,'넓은 주머니','게이지 최대치 +1칸',()=>U.max++,3],[-1,'빠른 호흡','게이지 회복 15% 증가',()=>U.regen+=.15,3],[-1,'긴 칼날','돌진 베기 폭 증가',()=>U.wide+=4,3],
+ [0,'착지 충격파','돌진 종료 시 주변 공격 범위 증가',()=>U.shock+=25,3],[0,'유도탄','적을 쫓는 탄 발사 +1발',()=>U.missile++,2],[0,'흡수의 섬광','처치 시 게이지 회복량 증가',()=>U.refund+=.1,3],
+ [1,'긴 트윈테일','회전 범위 증가',()=>U.R+=12,3],[1,'두 번 회전','회전 공격 추가',()=>U.twin++,1],[1,'가벼운 발','돌진 거리 증가',()=>U.dist+=25,3],
+ [2,'연쇄 드릴','드릴이 직각으로 튕기는 횟수 +1',()=>U.drillBounces++,3],[2,'거대 드릴','드릴 공격 범위 증가',()=>U.wide+=5,3]
 ];
 function augment(){
  state='pick';const box=$('aug');box.textContent='증강 선택';const t0=performance.now();
  const mix=a=>a.sort(()=>Math.random()-.5);
- for(const a of mix([...mix(AUG.filter(a=>a[0]==sel)).slice(0,2),...mix(AUG.filter(a=>a[0]<0)).slice(0,1)])){
+ for(const a of mix([...mix(AUG.filter(a=>a[0]==sel&&(U.lv[a[1]]||0)<a[4])).slice(0,2),...mix(AUG.filter(a=>a[0]<0&&(U.lv[a[1]]||0)<a[4])).slice(0,1)])){
   const b=document.createElement('button');b.innerHTML=a[1]+'<br><small>'+a[2]+'</small>';
-  b.onclick=()=>{if(performance.now()-t0<500)return;a[3]();P.safe=1;P.next=null;box.style.display='none';state='play';sfx(500,1500,.3)};
+  b.onclick=()=>{if(performance.now()-t0<500)return;U.lv[a[1]]=(U.lv[a[1]]||0)+1;a[3]();P.safe=1;P.next=null;box.style.display='none';state='play';sfx(500,1500,.3)};
   box.appendChild(b);
  }
  box.style.display='flex';
 }
 function strike(f,mult=1){
- f.hit=dashId;f.hp-=sel==2?2:1;stop=.045;shake=Math.max(shake,7);
+ f.hit=dashId;f.hp-=U.atk*(mult||1);stop=.045;shake=Math.max(shake,7);
  if(f.hp>0){if(f.type==3){P.en=Math.min(U.max,P.en+.25);score+=20}boom(f.x,f.y,'#eafffd',10,.6);sfx(300,200,.1,'square');return}
  combo++;comboT=2.2;P.en=Math.min(U.max,P.en+U.refund);score+=Math.round((f.type+1)*10*Math.min(combo,20)*mult);
  boom(f.x,f.y,['#ff3d81','#ffd23f','#b06bff','#ff5a36'][f.type],28);
@@ -127,7 +118,7 @@ function segDist(px,py,ax,ay,bx,by){
 function spawn(){
  let x,y;const a=rnd(0,TAU),r=rnd(170,Math.max(320,Math.max(W,H)*.55));x=P.x+Math.cos(a)*r;y=P.y+Math.sin(a)*r;
  const k=Math.random(),type=time>35&&k<.15?2:time>12&&k<.4?1:0;
- foes.push({x,y,type,hp:type==2?2:1,max:type==2?2:1,r:[13,15,22][type],warn:.6,cd:rnd(1,2),rot:0,hit:0});
+ foes.push({id:++foeId,x,y,type,hp:type==2?30:type==1?20:10,max:type==2?30:type==1?20:10,r:[13,15,22][type],warn:.6,cd:rnd(1,2),rot:0,hit:0});
 }
 function hurt(){
  if(P.safe>0)return;
@@ -152,7 +143,7 @@ function update(dt){
  if(P.sw>0&&(P.sw-=dt)<=0)sweep();
  if(time>=nextAug&&!P.dash){nextAug=time+30;augment();return}
  foes=foes.filter(f=>f.type==3||Math.hypot(f.x-P.x,f.y-P.y)<900);
- if(time>=bossAt){bossAt=Infinity;const hp=14+(bossN-1)*10;foes.push({x:P.x,y:P.y-Math.min(300,H*.36),type:3,hp,max:hp,r:42,warn:1.5,cd:2,rot:0,hit:0,n:0});sfx(80,400,.8,'square',.18)}
+ if(time>=bossAt){bossAt=Infinity;const hp=140+(bossN-1)*50;foes.push({id:++foeId,x:P.x,y:P.y-Math.min(300,H*.36),type:3,hp,max:hp,r:42,warn:1.5,cd:2,rot:0,hit:0,n:0});sfx(80,400,.8,'square',.18)}
  if(U.missile&&(P.mt-=dt)<=0&&foes.some(f=>f.warn<=0)){P.mt=1.5;for(let i=0;i<U.missile;i++)missiles.push({x:P.x,y:P.y,a:-Math.PI/2+(i-(U.missile-1)/2)*.8,l:2.5})}
  for(const m of missiles){
   let f,nd=1e9;for(const e of foes){const d=Math.hypot(e.x-m.x,e.y-m.y);if(e.hp>0&&e.warn<=0&&d<nd){f=e;nd=d}}
@@ -162,11 +153,11 @@ function update(dt){
  }
  missiles=missiles.filter(m=>m.l>0);
  for(const d of drills){
-  const target=foes.filter(f=>f.hp>0&&f.warn<=0&&!d.hit.includes(f)).sort((a,b)=>Math.hypot(a.x-d.x,a.y-d.y)-Math.hypot(b.x-d.x,b.y-d.y))[0];
-  if(!target){d.dead=true;continue}
-  const desired=Math.atan2(target.y-d.y,target.x-d.x),turn=Math.atan2(Math.sin(desired-d.a),Math.cos(desired-d.a));
-  d.a+=clamp(turn,-10*dt,10*dt);d.x+=Math.cos(d.a)*540*dt;d.y+=Math.sin(d.a)*540*dt;
-  if(Math.hypot(target.x-d.x,target.y-d.y)<target.r+13){strike(target,1.25);d.hit.push(target);if(d.left>0){d.left--;sfx(580,950,.09,'triangle')}else d.dead=true}
+  const target=foes.find(f=>f.id===d.targetId&&f.hp>0&&f.warn<=0);if(!target){d.dead=true;continue}
+  d.x+=Math.cos(d.a)*560*dt;d.y+=Math.sin(d.a)*560*dt;
+  if(Math.hypot(target.x-d.x,target.y-d.y)<target.r+13){strike(target,1);d.hit.push(target);
+   if(d.left>0){const next=foes.filter(f=>f.hp>0&&f.warn<=0&&!d.hit.includes(f)).sort((a,b)=>Math.hypot(a.x-d.x,a.y-d.y)-Math.hypot(b.x-d.x,b.y-d.y))[0];if(next){const dx=next.x-d.x,dy=next.y-d.y,side=Math.sign(Math.cos(d.a+Math.PI/2)*dx+Math.sin(d.a+Math.PI/2)*dy)||1;d.a+=side*Math.PI/2;d.targetId=next.id;d.left--;sfx(580,950,.09,'triangle')}else d.dead=true}else d.dead=true;
+  }
  }
  drills=drills.filter(d=>!d.dead);
  spawnT-=dt;
@@ -185,7 +176,7 @@ function update(dt){
   if(P.x==P.tx&&P.y==P.ty){
    P.dash=false;cuts.forEach(c=>c.live=0);
    for(const f of foes)if(f.type==3&&f.hp>0){const d=Math.hypot(P.x-f.x,P.y-f.y)||1;if(d<f.r+16){P.x=f.x+(d>1?(P.x-f.x)/d:0)*(f.r+18);P.y=f.y+(d>1?(P.y-f.y)/d:1)*(f.r+18);P.safe=Math.max(P.safe,.3)}}
-   if(sel==2){drills.push({x:P.x,y:P.y,a:Math.atan2(P.uy,P.ux),left:U.drillBounces,hit:[]});sfx(720,260,.18,'triangle',.14)}if(sel==1){sweep();P.sw=.28*Math.min(1,U.twin)}if(U.shock)blast(U.shock,'#eafffd');if(P.next){const n=P.next;P.next=null;dash(...n)}
+   if(sel==2){const first=foes.filter(f=>f.hp>0&&f.warn<=0).sort((a,b)=>Math.hypot(a.x-P.x,a.y-P.y)-Math.hypot(b.x-P.x,b.y-P.y))[0];if(first)drills.push({x:P.x,y:P.y,a:Math.atan2(first.y-P.y,first.x-P.x),targetId:first.id,left:U.drillBounces,hit:[]});sfx(720,260,.18,'triangle',.14)}if(sel==1){sweep();P.sw=.28*Math.min(1,U.twin)}if(U.shock)blast(U.shock,'#eafffd');if(P.next){const n=P.next;P.next=null;dash(...n)}
   }
  }
  foes=foes.filter(f=>f.hp>0);
