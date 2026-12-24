@@ -161,7 +161,7 @@ function update(dt){
   if(sel===2){while(P.drillTarget&&P.drillTarget.hp<=0)P.drillTarget=P.drillQueue.shift()||null;if(P.drillTarget){tx=P.drillTarget.x;ty=P.drillTarget.y;}else if(P.drillDestination){tx=P.drillDestination[0];ty=P.drillDestination[1];}}
   const dx=tx-ox,dy=ty-oy,d=Math.hypot(dx,dy);
   if(d<=step){P.x=tx;P.y=ty;if(sel===2&&P.drillTarget){const target=P.drillTarget;P.drillTarget=null;if(target.hp>0){P.drillHits.push(target);strike(target);sfx(720,260,.12,'triangle');}P.drillTarget=P.drillQueue.shift()||null;}}else{P.x+=dx/d*step;P.y+=dy/d*step}
-  ghosts.push({x:ox,y:oy,l:1});
+  ghosts.push({x:ox,y:oy,l:1,char:sel});
   const c=cuts[cuts.length-1];c.x2=P.x;c.y2=P.y;
   const wide=14+U.wide+(fever>0?18:0);
   if(sel!==2)for(const f of foes){if(f.warn>0||f.hp<=0||segDist(f.x,f.y,ox,oy,P.x,P.y)>f.r+wide||f.hit==dashId)continue;strike(f);}
@@ -260,7 +260,7 @@ function draw(t){
  for(const h of hearts){g.save();g.translate(h.x,h.y+Math.sin(t*5+h.age)*4);g.fillStyle='#ff5d8f';g.font='bold 23px sans-serif';g.textAlign='center';g.fillText('♥',0,8);g.restore()}
  for(const s of shots){line(s.x-s.vx*.08,s.y-s.vy*.08,s.x,s.y,'#ffd23f',5)}
  for(const c of cuts){const w=(fever>0?30:12)*c.l;line(c.x,c.y,c.x2,c.y2,`rgba(33,230,216,${c.l*.6})`,w);line(c.x,c.y,c.x2,c.y2,`rgba(255,255,255,${c.l})`,w*.3)}
- for(const s of ghosts){g.fillStyle=`rgba(255,61,129,${s.l*.4})`;poly(s.x,s.y,13,4,0);g.fill()}
+ for(const s of ghosts){g.save();g.globalAlpha=s.l*.38;if(s.char===2&&IMG.t?.width){const w=62,h=w*IMG.t.height/IMG.t.width;g.shadowColor='#ff3d81';g.shadowBlur=16;g.drawImage(IMG.t,s.x-w/2,s.y-h/2,w,h)}else{g.fillStyle=`rgba(255,61,129,${s.l*.4})`;poly(s.x,s.y,13,4,0);g.fill()}g.restore()}
  for(const s of fx){g.globalAlpha=s.l;line(s.x,s.y,s.x-s.vx*.04,s.y-s.vy*.04,s.c,3)}
  for(const s of rings){g.globalAlpha=s.l;g.strokeStyle=s.c;g.lineWidth=4*s.l;g.beginPath();g.arc(s.x,s.y,s.r,0,TAU);g.stroke()}
  g.globalAlpha=1;
