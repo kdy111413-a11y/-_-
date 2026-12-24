@@ -249,6 +249,7 @@ function hero(t){
   if(P.swing>0){const R=sweepR(),a=(1-P.swing/.25)*TAU;part(IMG.mt,P.x,P.y,a,R,1);part(IMG.mt,P.x,P.y,a+Math.PI,R,-1)}
   head(IMG.m);
  }else if(sel==2){
+  if(P.dash){const a=Math.atan2(P.ty-P.y,P.tx-P.x);part(IMG.tt,P.x,P.y,a,58,1);}
   head(IMG.t);
  }else{g.shadowColor='#21e6d8';g.shadowBlur=20;g.fillStyle='#eafffd';poly(P.x,P.y,12,4,t*(P.dash?30:3));g.fill()}
  g.restore();
