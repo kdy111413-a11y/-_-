@@ -72,7 +72,7 @@ function dash(x,y){
  if(P.dash){P.next=[x,y];return}
  const dx=x-P.x,dy=y-P.y,d=Math.hypot(dx,dy);if(d<8)return;
  if(P.en<1){sfx(120,80,.08,'square',.08);return}
- P.en--;const dashLen=sel?clamp(d,110,[0,200,240][sel]+U.dist+(fever>0?80:0)):Math.max(d,110);const endX=P.x+dx/d*dashLen,endY=P.y+dy/d*dashLen;if(sel===2){P.drillHits=[];P.drillMax=1+U.drillBounces;const vx=endX-P.x,vy=endY-P.y,len2=vx*vx+vy*vy,cx=(P.x+x)/2,cy=(P.y+y)/2,range=TETO_SELECT_DIAMETER/2;P.drillQueue=foes.filter(f=>{if(f.hp<=0||f.warn>0||Math.hypot(f.x-cx,f.y-cy)>range+f.r)return false;const t=clamp(((f.x-P.x)*vx+(f.y-P.y)*vy)/len2,0,1);const px=P.x+vx*t,py=P.y+vy*t;return Math.hypot(f.x-px,f.y-py)<=f.r+18;}).sort((a,b)=>{const ta=((a.x-P.x)*vx+(a.y-P.y)*vy)/len2,tb=((b.x-P.x)*vx+(b.y-P.y)*vy)/len2;return ta-tb;}).slice(0,P.drillMax);P.drillTarget=P.drillQueue.shift()||null;}go(dx/d,dy/d,dashLen);if(sel===2)P.drillDestination=[P.tx,P.ty];
+ P.en--;const dashLen=sel?clamp(d,110,[0,200,240][sel]+U.dist+(fever>0?80:0)):Math.max(d,110);const endX=P.x+dx/d*dashLen,endY=P.y+dy/d*dashLen;if(sel===2){P.drillHits=[];P.drillMax=1+U.drillBounces;const vx=endX-P.x,vy=endY-P.y,len2=vx*vx+vy*vy,cx=(P.x+x)/2,cy=(P.y+y)/2,range=Math.hypot(x-P.x,y-P.y)/2;P.drillQueue=foes.filter(f=>f.hp>0&&f.warn<=0&&Math.hypot(f.x-cx,f.y-cy)<=range+f.r).sort((a,b)=>{const ta=((a.x-P.x)*vx+(a.y-P.y)*vy)/len2,tb=((b.x-P.x)*vx+(b.y-P.y)*vy)/len2;return ta-tb;}).slice(0,P.drillMax);P.drillTarget=P.drillQueue.shift()||null;}go(dx/d,dy/d,dashLen);if(sel===2)P.drillDestination=[P.tx,P.ty];
 }
 function go(ux,uy,len){
  P.ux=ux;P.uy=uy;P.tx=P.x+ux*len;P.ty=P.y+uy*len;
@@ -249,7 +249,7 @@ function draw(t){
  g.stroke();
  g.globalCompositeOperation='lighter';g.lineCap='round';
  g.save();g.translate(-cam.x,-cam.y);
- if(dragStart&&dragAim){const ax=P.x,ay=P.y,bx=dragAim[0],by=dragAim[1],cx=(ax+bx)/2,cy=(ay+by)/2,range=TETO_SELECT_DIAMETER/2;g.save();g.lineCap='round';g.strokeStyle='#ff3d8160';g.lineWidth=2;g.beginPath();g.moveTo(ax,ay);g.lineTo(bx,by);g.stroke();g.fillStyle='#ff3d8115';g.strokeStyle='#ff3d81cc';g.beginPath();g.arc(cx,cy,range,0,TAU);g.fill();g.stroke();g.fillStyle='#ff3d8128';g.beginPath();g.arc(bx,by,22,0,TAU);g.fill();g.strokeStyle='#ff3d81';g.beginPath();g.arc(bx,by,22,0,TAU);g.stroke();g.restore()}
+ if(dragStart&&dragAim){const ax=P.x,ay=P.y,bx=dragAim[0],by=dragAim[1],cx=(ax+bx)/2,cy=(ay+by)/2,range=Math.hypot(bx-ax,by-ay)/2;g.save();g.lineCap='round';g.strokeStyle='#ff3d8160';g.lineWidth=2;g.beginPath();g.moveTo(ax,ay);g.lineTo(bx,by);g.stroke();g.fillStyle='#ff3d8115';g.strokeStyle='#ff3d81cc';g.beginPath();g.arc(cx,cy,range,0,TAU);g.fill();g.stroke();g.fillStyle='#ff3d8128';g.beginPath();g.arc(bx,by,22,0,TAU);g.fill();g.strokeStyle='#ff3d81';g.beginPath();g.arc(bx,by,22,0,TAU);g.stroke();g.restore()}
  for(const f of foes){
   const c=['#ff3d81','#ffd23f','#b06bff','#ff5a36'][f.type];g.strokeStyle=c;g.lineWidth=3;
   if(f.warn>0){g.beginPath();g.arc(f.x,f.y,f.r+f.warn*40,0,TAU);g.stroke();continue}
