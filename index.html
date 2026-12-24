@@ -60,7 +60,7 @@ function sfx(f,to,len,type='sawtooth',vol=.1){
 }
 function start(){
  P={x:200,y:H/2,tx:200,ty:H/2,dash:false,safe:0,hp:3,maxHp:3,next:null,en:3,cd:0,swing:0,stun:0,side:1,a:0,charge:-1,px:200,py:0,ux:0,uy:-1};
- cam={x:P.x-W/2,y:P.y-H/2};U={max:3,regen:1,wide:0,refund:.35,shock:0,R:0,twin:0,dist:0,bounce:1,boom:0,missile:0};nextAug=20;
+ cam={x:P.x-W/2,y:P.y-H/2};U={max:3,regen:1,wide:0,refund:.35,shock:0,R:0,twin:0,dist:0,drills:1,boom:0,missile:0};nextAug=20;
  if(!sel){U.max=P.en=4;U.wide=6;U.regen=1.15}
  bossAt=45;bossN=1;missiles=[];P.mt=0;
  foes=[];shots=[];fx=[];rings=[];cuts=[];ghosts=[];score=combo=comboT=fever=time=0;spawnT=.3;
@@ -70,7 +70,7 @@ function dash(x,y){
  if(P.dash){P.next=[x,y];return}
  const dx=x-P.x,dy=y-P.y,d=Math.hypot(dx,dy);if(d<8)return;
  if(P.en<1){sfx(120,80,.08,'square',.08);return}
- P.en--;P.bounce=sel==2?U.bounce:0;go(dx/d,dy/d,sel?clamp(d,110,[0,200,240][sel]+U.dist+(fever>0?80:0)):Math.max(d,110));
+ P.en--;go(dx/d,dy/d,sel?clamp(d,110,[0,200,240][sel]+U.dist+(fever>0?80:0)):Math.max(d,110));
 }
 function go(ux,uy,len){
  P.ux=ux;P.uy=uy;P.tx=P.x+ux*len;P.ty=P.y+uy*len;
@@ -94,9 +94,9 @@ const AUG=[
  [1,'긴 트윈테일','회전 범위 증가',()=>U.R+=25],
  [1,'두 번 회전','회전이 한 번 더 나갑니다',()=>U.twin++],
  [1,'가벼운 발','돌진 거리 증가',()=>U.dist+=60],
- [2,'추가 드릴','주변의 다른 적에게 튕기는 횟수 +1',()=>U.bounce++],
+ [2,'추가 드릴','돌진할 때 드릴 개수 +1',()=>U.drills++],
  [2,'거대 드릴','드릴 폭 증가',()=>U.wide+=14],
- [2,'폭발 드릴','튕길 때마다 폭발',()=>U.boom+=50]
+ [2,'강화 드릴','드릴 공격 폭 증가',()=>U.wide+=14]
 ];
 function augment(){
  state='pick';const box=$('aug');box.textContent='증강 선택';const t0=performance.now();
@@ -168,7 +168,7 @@ function update(dt){
   if(d<=step){P.x=P.tx;P.y=P.ty}else{P.x+=dx/d*step;P.y+=dy/d*step}
   ghosts.push({x:ox,y:oy,l:1});
   const c=cuts[cuts.length-1];c.x2=P.x;c.y2=P.y;
-  const wide=(sel==2?26:14)+U.wide+(fever>0?18:0);
+  const wide=(sel==2?26+(U.drills-1)*12:14)+U.wide+(fever>0?18:0);
   for(const f of foes){
    if(f.warn>0||f.hit==dashId||segDist(f.x,f.y,ox,oy,P.x,P.y)>f.r+wide)continue;
    strike(f);
@@ -176,11 +176,8 @@ function update(dt){
   shots=shots.filter(s=>segDist(s.x,s.y,ox,oy,P.x,P.y)>wide+5);
   if(P.x==P.tx&&P.y==P.ty){
    P.dash=false;cuts.forEach(c=>c.live=0);
-   let near=null,nd=240;
-   if(P.bounce>0)for(const f of foes){const d=Math.hypot(f.x-P.x,f.y-P.y);if(f.hp>0&&f.warn<=0&&d>20&&d<nd){near=f;nd=d}}
-   for(const f of foes)if(f.type==3&&f.hp>0&&!(near&&P.bounce>0)){const d=Math.hypot(P.x-f.x,P.y-f.y)||1;if(d<f.r+16){P.x=f.x+(d>1?(P.x-f.x)/d:0)*(f.r+18);P.y=f.y+(d>1?(P.y-f.y)/d:1)*(f.r+18);P.safe=Math.max(P.safe,.3)}}
-   if(near){P.bounce--;if(U.boom)blast(U.boom,'#ff3d81');go((near.x-P.x)/nd,(near.y-P.y)/nd,nd+30)}
-   else{if(sel==1){sweep();P.sw=.28*Math.min(1,U.twin)}if(U.shock)blast(U.shock,'#eafffd');if(P.next){const n=P.next;P.next=null;dash(...n)}}
+   for(const f of foes)if(f.type==3&&f.hp>0){const d=Math.hypot(P.x-f.x,P.y-f.y)||1;if(d<f.r+16){P.x=f.x+(d>1?(P.x-f.x)/d:0)*(f.r+18);P.y=f.y+(d>1?(P.y-f.y)/d:1)*(f.r+18);P.safe=Math.max(P.safe,.3)}}
+   if(sel==1){sweep();P.sw=.28*Math.min(1,U.twin)}if(U.shock)blast(U.shock,'#eafffd');if(P.next){const n=P.next;P.next=null;dash(...n)}
   }
  }
  foes=foes.filter(f=>f.hp>0);
@@ -242,7 +239,7 @@ function hero(t){
  }else if(sel==2){
   if(P.dash){
    const a=Math.atan2(P.uy,P.ux),f=Math.sin(t*70)>0?1:-1;
-   part(IMG.tt,P.x+P.ux*24,P.y+P.uy*24,a,68,1);
+   for(let k=0;k<U.drills;k++){const offset=(k-(U.drills-1)/2)*18;part(IMG.tt,P.x+P.ux*24-P.uy*offset,P.y+P.uy*24+P.ux*offset,a,68,1)}
   }
   head(IMG.t);
  }else{g.shadowColor='#21e6d8';g.shadowBlur=20;g.fillStyle='#eafffd';poly(P.x,P.y,12,4,t*(P.dash?30:3));g.fill()}
