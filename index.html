@@ -48,7 +48,7 @@ input{display:none}
 <small>비공식 비영리 팬게임 · 初音ミク © Crypton Future Media · 重音テト © 線／小山乃舞世／ツインドリル</small></div>
 </div>
 <script>
-const $=id=>document.getElementById(id),cv=$('c');let g=cv.getContext('2d');const TAU=Math.PI*2,TETO_SELECT_DIAMETER=700;
+const $=id=>document.getElementById(id),cv=$('c');let g=cv.getContext('2d');const TAU=Math.PI*2,TETO_SELECT_DIAMETER=700,TETO_BOUNCE_RANGE=200;
 let bossAt,bossN,foeId=0,hearts=[],drills=[],W=520,cam={x:0,y:0},U,nextAug,H=700,S=1,state='menu',P,foes=[],shots=[],fx=[],rings=[],cuts=[],ghosts=[],score=0,combo=0,comboT=0,fever=0,time=0,spawnT=0,stop=0,shake=0,flash=0,dashId=0,best=0,ac,overAt=0,killXP=0,augmentLevel=0,xpNeed=8,refundStep=0;
 try{best=+localStorage.getItem('flashBest')||0}catch(e){}
 const rnd=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -148,7 +148,7 @@ function update(dt){
  const max=3;
  for(const h of hearts){h.age+=dt;const d=Math.hypot(P.x-h.x,P.y-h.y);if(d<25){P.hp=Math.min(P.maxHp,P.hp+10);h.gone=true;boom(h.x,h.y,'#ff5d8f',12,.5)}}hearts=hearts.filter(h=>!h.gone&&h.age<16);
  time+=dt;P.safe-=dt;P.swing-=dt;fever-=dt;comboT-=dt;if(comboT<=0)combo=0;
- if(!P.dash&&P.swing<=0&&!(P.sw>0))P.en=Math.min(U.max,P.en+dt*(fever>0?2.4:sel?1.1:1.2)*U.regen);
+ 
  cam.x+=(P.x-W/2-cam.x)*Math.min(1,dt*8);cam.y+=(P.y-H/2-cam.y)*Math.min(1,dt*8);
  if(P.sw>0&&(P.sw-=dt)<=0)sweep();
  if(killXP>=xpNeed&&!P.dash){killXP-=xpNeed;augmentLevel++;xpNeed=8+augmentLevel*4;augment();return}
@@ -160,7 +160,7 @@ function update(dt){
  if(P.dash){
   const ox=P.x,oy=P.y;let tx=P.tx,ty=P.ty;const step=2000*dt*U.moveSpeed;
   if(sel===2)P.safe=Math.max(P.safe,.08);
-  if(sel===2&&P.tetoPhase==='attack'){const target=foes.find(f=>f.id===P.tetoTarget&&f.hp>0&&f.warn<=0);if(target){P.tx=target.x;P.ty=target.y;}else{const next=P.tetoHit.length<3+U.drillBounces?foes.filter(f=>f.hp>0&&f.warn<=0&&!P.tetoHit.includes(f.id)).sort((a,b)=>Math.hypot(a.x-P.x,a.y-P.y)-Math.hypot(b.x-P.x,b.y-P.y))[0]:null;if(next){P.tetoTarget=next.id;P.tx=next.x;P.ty=next.y;}else{P.tetoPhase='return';P.tetoTarget=null;P.tx=P.drillDestination[0];P.ty=P.drillDestination[1];}}}
+  if(sel===2&&P.tetoPhase==='attack'){const target=foes.find(f=>f.id===P.tetoTarget&&f.hp>0&&f.warn<=0);if(target){P.tx=target.x;P.ty=target.y;}else{const next=P.tetoHit.length<3+U.drillBounces?foes.filter(f=>f.hp>0&&f.warn<=0&&!P.tetoHit.includes(f.id)&&Math.hypot(f.x-P.x,f.y-P.y)<=TETO_BOUNCE_RANGE).sort((a,b)=>Math.hypot(a.x-P.x,a.y-P.y)-Math.hypot(b.x-P.x,b.y-P.y))[0]:null;if(next){P.tetoTarget=next.id;P.tx=next.x;P.ty=next.y;}else{P.tetoPhase='return';P.tetoTarget=null;P.tx=P.drillDestination[0];P.ty=P.drillDestination[1];}}}
   const dx=P.tx-ox,dy=P.ty-oy,d=Math.hypot(dx,dy);
   if(d<=step){P.x=P.tx;P.y=P.ty;}else{P.x+=dx/d*step;P.y+=dy/d*step;}
   ghosts.push({x:ox,y:oy,l:1,char:sel});
@@ -171,7 +171,7 @@ function update(dt){
   if(P.x==P.tx&&P.y==P.ty){
    if(sel===2){
     if(P.tetoPhase==='approach'){
-     const radius=62+U.wide;const first=foes.filter(f=>f.hp>0&&f.warn<=0).sort((a,b)=>Math.hypot(a.x-P.x,a.y-P.y)-Math.hypot(b.x-P.x,b.y-P.y))[0];
+     const radius=62+U.wide;const first=foes.filter(f=>f.hp>0&&f.warn<=0&&Math.hypot(f.x-P.x,f.y-P.y)<=TETO_BOUNCE_RANGE).sort((a,b)=>Math.hypot(a.x-P.x,a.y-P.y)-Math.hypot(b.x-P.x,b.y-P.y))[0];
      rings.push({x:P.x,y:P.y,r:radius,l:.45,c:'#eafffd'});
      if(first){P.tetoPhase='attack';P.tetoTarget=first.id;P.tx=first.x;P.ty=first.y;}
      else{P.tetoPhase='return';P.tx=P.drillDestination[0];P.ty=P.drillDestination[1];}
