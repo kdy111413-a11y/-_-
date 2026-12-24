@@ -72,7 +72,7 @@ function dash(x,y,autoTeto=false){
  if(P.dash){P.next=[x,y];return}
  const dx=x-P.x,dy=y-P.y,d=Math.hypot(dx,dy);if(d<8)return;
  if(P.en<1){sfx(120,80,.08,'square',.08);return}
- P.en--;const dashLen=sel?clamp(d,110,[0,200,240][sel]+U.dist+(fever>0?80:0)):Math.max(d,110);const endX=P.x+dx/d*dashLen,endY=P.y+dy/d*dashLen;if(sel===2){P.drillHits=[];P.drillMax=2+U.drillBounces;P.drillTarget=null;P.drillBossExit=null;if(autoTeto){P.drillTarget=foes.filter(f=>f.hp>0&&f.warn<=0).sort((a,b)=>Math.hypot(a.x-P.x,a.y-P.y)-Math.hypot(b.x-P.x,b.y-P.y))[0]||null;}}go(dx/d,dy/d,dashLen);if(sel===2)P.drillDestination=[P.tx,P.ty];
+ P.en--;const dashLen=sel?clamp(d,110,[0,200,240][sel]+U.dist+(fever>0?80:0)):Math.max(d,110);const endX=P.x+dx/d*dashLen,endY=P.y+dy/d*dashLen;if(sel===2){P.drillHits=[];P.drillMax=2+U.drillBounces;P.drillTarget=null;P.drillRecoil=null;P.drillBossExit=null;if(autoTeto){P.drillTarget=foes.filter(f=>f.hp>0&&f.warn<=0).sort((a,b)=>Math.hypot(a.x-P.x,a.y-P.y)-Math.hypot(b.x-P.x,b.y-P.y))[0]||null;}}go(dx/d,dy/d,dashLen);if(sel===2)P.drillDestination=[P.tx,P.ty];
 }
 function go(ux,uy,len){
  P.ux=ux;P.uy=uy;P.tx=P.x+ux*len;P.ty=P.y+uy*len;
@@ -158,15 +158,33 @@ function update(dt){
  if(spawnT<=0&&foes.length<14+Math.min(10,time/15|0)){spawn();if(time>20&&Math.random()<.4)spawn();spawnT=Math.max(.35,1-time*.01)}
  if(P.dash){
   const ox=P.x,oy=P.y;let tx=P.tx,ty=P.ty;const step=2000*dt*U.moveSpeed;
-  if(sel===2){if(P.drillTarget&&P.drillTarget.hp<=0)P.drillTarget=null;if(P.drillTarget){tx=P.drillTarget.x;ty=P.drillTarget.y;}else if(P.drillDestination){tx=P.drillDestination[0];ty=P.drillDestination[1];}}
+  if(sel===2){if(P.drillTarget&&P.drillTarget.hp<=0)P.drillTarget=null;if(P.drillTarget){tx=P.drillTarget.x;ty=P.drillTarget.y;}else if(P.drillRecoil){tx=P.drillRecoil.x;ty=P.drillRecoil.y;}else if(P.drillDestination){tx=P.drillDestination[0];ty=P.drillDestination[1];}P.safe=Math.max(P.safe,.08);}
   const dx=tx-ox,dy=ty-oy,d=Math.hypot(dx,dy);
-  if(sel===2){const desired=Math.atan2(dy,dx);P.ux=Math.cos(desired);P.uy=Math.sin(desired);if(d<=step){P.x=tx;P.y=ty;if(P.drillTarget){const target=P.drillTarget;P.drillTarget=null;if(target.hp>0&&!P.drillHits.includes(target)){P.drillHits.push(target);strike(target);sfx(720,260,.12,'triangle');}if(P.drillHits.length<P.drillMax){P.drillTarget=foes.filter(f=>f.hp>0&&f.warn<=0&&!P.drillHits.includes(f)).map(f=>({f,d:Math.hypot(f.x-P.x,f.y-P.y)})).filter(o=>o.d<=240).sort((a,b)=>a.d-b.d)[0]?.f||null;}}}else{P.x+=P.ux*Math.min(step,d);P.y+=P.uy*Math.min(step,d);}}else if(d<=step){P.x=tx;P.y=ty;}else{P.x+=dx/d*step;P.y+=dy/d*step;}
+  if(sel===2){
+   const desired=Math.atan2(dy,dx);if(d>1){P.ux=Math.cos(desired);P.uy=Math.sin(desired);}
+   if(d<=step){
+    P.x=tx;P.y=ty;
+    if(P.drillTarget){
+     const target=P.drillTarget;P.drillTarget=null;
+     if(target.hp>0&&!P.drillHits.includes(target)){
+      P.drillHits.push(target);strike(target);sfx(720,260,.12,'triangle');
+      if(target.hp>0){P.drillRecoil={x:P.x+P.ux*48,y:P.y+P.uy*48};}
+     }
+     if(!P.drillRecoil&&P.drillHits.length<P.drillMax){
+      P.drillTarget=foes.filter(f=>f.hp>0&&f.warn<=0&&!P.drillHits.includes(f)).map(f=>({f,d:Math.hypot(f.x-P.x,f.y-P.y)})).filter(o=>o.d<=240).sort((a,b)=>a.d-b.d)[0]?.f||null;
+     }
+    }else if(P.drillRecoil){
+     P.drillRecoil=null;
+     if(P.drillHits.length<P.drillMax)P.drillTarget=foes.filter(f=>f.hp>0&&f.warn<=0&&!P.drillHits.includes(f)).map(f=>({f,d:Math.hypot(f.x-P.x,f.y-P.y)})).filter(o=>o.d<=240).sort((a,b)=>a.d-b.d)[0]?.f||null;
+    }
+   }else{P.x+=P.ux*Math.min(step,d);P.y+=P.uy*Math.min(step,d);}
+  }else if(d<=step){P.x=tx;P.y=ty;}else{P.x+=dx/d*step;P.y+=dy/d*step;}
   ghosts.push({x:ox,y:oy,l:1,char:sel});
   if(sel===2){cuts.push({x:ox,y:oy,x2:P.x,y2:P.y,l:1,live:0,tetoTrail:1});}else{const c=cuts[cuts.length-1];c.x2=P.x;c.y2=P.y;}
   const wide=14+U.wide+(fever>0?18:0);
   if(sel!==2)for(const f of foes){if(f.warn>0||f.hp<=0||segDist(f.x,f.y,ox,oy,P.x,P.y)>f.r+wide||f.hit==dashId)continue;strike(f);}
   shots=shots.filter(s=>segDist(s.x,s.y,ox,oy,P.x,P.y)>wide+5);
-  if(P.x==P.tx&&P.y==P.ty&&!P.drillTarget&&!P.drillQueue?.length){
+  if(P.x==P.tx&&P.y==P.ty&&!P.drillTarget&&!P.drillRecoil&&!P.drillQueue?.length){
    P.dash=false;cuts.forEach(c=>c.live=0);
    for(const f of foes)if(f.type==3&&f.hp>0){const d=Math.hypot(P.x-f.x,P.y-f.y)||1;if(d<f.r+16){P.x=f.x+(d>1?(P.x-f.x)/d:0)*(f.r+18);P.y=f.y+(d>1?(P.y-f.y)/d:1)*(f.r+18);P.safe=Math.max(P.safe,.3)}}
    if(sel==2){P.drillDestination=null;sfx(720,260,.18,'triangle',.14)}if(sel==1){sweep();P.sw=.28*Math.min(1,U.twin)}if(U.shock)blast(U.shock,'#eafffd');if(P.next){const n=P.next;P.next=null;dash(...n)}
