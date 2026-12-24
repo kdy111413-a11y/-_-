@@ -133,7 +133,7 @@ function hurt(damage=1){
  if(P.safe>0)return;
  P.hp-=damage;P.safe=1.2;combo=0;fever=0;shake=18;flash=.7;stop=.12;boom(P.x,P.y,'#ff3d81',40);sfx(160,40,.4,'square',.16);
  if(P.hp<=0){
-  state='over';overAt=performance.now();submit();const rec=score>best;
+  state='over';$('pauseBtn').style.display='none';overAt=performance.now();submit();const rec=score>best;
   if(rec){best=score;try{localStorage.setItem('flashBest',best)}catch(e){}}
   setTimeout(()=>{$('t').textContent=score+'점';$('d').textContent=rec?'최고 기록 달성!':'최고 기록 '+best+'점';$('go').textContent='다시 하기';$('menu').style.display='flex'},700);
  }
