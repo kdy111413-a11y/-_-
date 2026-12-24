@@ -21,7 +21,7 @@ button{font:inherit;font-size:1.4rem;border:0;padding:12px 44px;background:#eaff
 .row button[aria-pressed=true]{border-color:#21e6d8;background:#21e6d840}
 input{display:none}
 #aug{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:#03161ccc;font-size:1.8rem}
-#aug button{width:78%;font-size:1.3rem}
+#aug button{width:78%;font-size:1.3rem}#pauseBtn{position:absolute;z-index:5;top:calc(12px + env(safe-area-inset-top,0px));right:12px;padding:8px 15px;font-size:1.1rem;transform:none;box-shadow:none;border-radius:8px;background:#eafffdde;display:none}#pausePanel{position:absolute;z-index:6;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#03161cee;padding:20px;text-align:center}#pausePanel h2{font-size:2rem;margin:0}#pauseAugments{max-height:42%;overflow:auto;width:min(90%,420px);padding:10px;background:#ffffff12;border:1px solid #21e6d855;border-radius:10px;line-height:1.8;font-size:1rem}#pausePanel button{width:min(78%,320px);font-size:1.2rem}#pausePanel #giveUpBtn{background:#ff3d81;color:#fff;box-shadow:4px 4px 0 #7b153c}#aug{padding:18px;box-sizing:border-box;overflow:auto}#aug strong{font-size:1.8rem}#augCards{display:flex;flex-direction:column;align-items:center;gap:10px;width:100%}#refundInfo{font-size:1rem;opacity:.9}#refundBtn{background:#21e6d8;color:#03161c;box-shadow:4px 4px 0 #0a7775;font-size:1rem;width:78%;padding:10px}
 #menu{overflow:auto;justify-content:safe center;gap:10px}
 #menu h1{font-size:2.6rem}
 #nick{display:block;font:inherit;text-align:center;padding:8px;width:200px;background:#062a33;color:#eafffd;border:2px solid #21e6d8}
@@ -36,6 +36,8 @@ input{display:none}
 <div id="wrap">
 <canvas id="c" aria-label="게임 화면"></canvas>
 <div id="aug"></div>
+<button id="pauseBtn" aria-label="일시 정지">Ⅱ</button>
+<div id="pausePanel"><h2>일시 정지</h2><div id="pauseAugments"></div><button id="resumeBtn">계속하기</button><button id="giveUpBtn">포기</button></div>
 <div id="menu"><h1 id="t">섬광 베기</h1><p id="d">캐릭터를 고르고 시작하세요.
 적 공격을 아슬아슬하게 피하면 게이지 회복!</p><div class="row"><button data-c="1" aria-pressed="true" class="char-btn"><span class="char-face"><img alt="미쿠" src="data:image/webp;base64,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"></span><span class="char-name">미쿠</span><span class="char-desc">돌진 + 회전</span></button>
 <button data-c="2" aria-pressed="false" class="char-btn"><span class="char-face"><img alt="테토" src="data:image/webp;base64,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"></span><span class="char-name">테토</span><span class="char-desc">바운스 드릴</span></button></div>
@@ -47,7 +49,7 @@ input{display:none}
 </div>
 <script>
 const $=id=>document.getElementById(id),cv=$('c');let g=cv.getContext('2d');const TAU=Math.PI*2;
-let bossAt,bossN,foeId=0,missiles=[],drills=[],W=520,cam={x:0,y:0},U,nextAug,H=700,S=1,state='menu',P,foes=[],shots=[],fx=[],rings=[],cuts=[],ghosts=[],score=0,combo=0,comboT=0,fever=0,time=0,spawnT=0,stop=0,shake=0,flash=0,dashId=0,best=0,ac,overAt=0;
+let bossAt,bossN,foeId=0,missiles=[],drills=[],W=520,cam={x:0,y:0},U,nextAug,H=700,S=1,state='menu',P,foes=[],shots=[],fx=[],rings=[],cuts=[],ghosts=[],score=0,combo=0,comboT=0,fever=0,time=0,spawnT=0,stop=0,shake=0,flash=0,dashId=0,best=0,ac,overAt=0,killXP=0,augmentLevel=0,xpNeed=8,refundStep=0;
 try{best=+localStorage.getItem('flashBest')||0}catch(e){}
 const rnd=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function resize(){const d=Math.min(1.5,devicePixelRatio||1);cv.width=cv.clientWidth*d;cv.height=cv.clientHeight*d;S=Math.min(cv.width,cv.height)/520;W=cv.width/S;H=cv.height/S}
@@ -60,11 +62,11 @@ function sfx(f,to,len,type='sawtooth',vol=.1){
 }
 function start(){
  P={x:200,y:H/2,tx:200,ty:H/2,dash:false,safe:0,hp:50,maxHp:50,next:null,en:3,cd:0,swing:0,stun:0,side:1,a:0,charge:-1,px:200,py:0,ux:0,uy:-1};
- cam={x:P.x-W/2,y:P.y-H/2};U={max:3,regen:1,wide:0,refund:.2,shock:0,R:0,twin:0,dist:0,drillBounces:1,boom:0,missile:0,atk:sel===1?8:sel===2?7:10,lv:{}};nextAug=20;
+ cam={x:P.x-W/2,y:P.y-H/2};U={max:3,regen:1,wide:0,refund:.2,shock:0,R:0,twin:0,dist:0,drillBounces:1,boom:0,missile:0,atk:sel===1?8:sel===2?7:10,lv:{}};killXP=0;augmentLevel=0;xpNeed=8;refundStep=0;
  if(!sel){U.max=P.en=4;U.wide=6;U.regen=1.15}
  bossAt=45;bossN=1;missiles=[];drills=[];P.mt=0;
  foes=[];foeId=0;shots=[];fx=[];rings=[];cuts=[];ghosts=[];score=combo=comboT=fever=time=0;spawnT=.3;
- state='play';$('menu').style.display='none';sfx(200,900,.3);
+ state='play';$('menu').style.display='none';$('pauseBtn').style.display='block';$('pausePanel').style.display='none';sfx(200,900,.3);
 }
 function dash(x,y){
  if(P.dash){P.next=[x,y];return}
@@ -89,20 +91,27 @@ const AUG=[
  [1,'긴 트윈테일','회전 범위 증가',()=>U.R+=12,3],[1,'두 번 회전','회전 공격 추가',()=>U.twin++,1],[1,'가벼운 발','돌진 거리 증가',()=>U.dist+=25,3],
  [2,'연쇄 드릴','드릴이 직각으로 튕기는 횟수 +1',()=>U.drillBounces++,3],[2,'거대 드릴','드릴 공격 범위 증가',()=>U.wide+=5,3]
 ];
+function ownedAugments(){const rows=Object.entries(U?.lv||{}).filter(([,n])=>n>0);return rows.length?rows.map(([name,n])=>`${name}  Lv.${n}`).join('<br>'):'아직 획득한 증강이 없습니다.'}
+function renderPauseAugments(){$('pauseAugments').innerHTML='<b>획득한 증강</b><br>'+ownedAugments()}
 function augment(){
- state='pick';const box=$('aug');box.textContent='증강 선택';const t0=performance.now();
+ state='pick';const box=$('aug');box.innerHTML='<strong>증강 선택</strong><div id="augCards"></div><div id="refundInfo"></div><button id="refundBtn">경험치 반환</button>';const cards=$('augCards'),t0=performance.now();
  const mix=a=>a.sort(()=>Math.random()-.5);
  for(const a of mix([...mix(AUG.filter(a=>a[0]==sel&&(U.lv[a[1]]||0)<a[4])).slice(0,2),...mix(AUG.filter(a=>a[0]<0&&(U.lv[a[1]]||0)<a[4])).slice(0,1)])){
   const b=document.createElement('button');b.innerHTML=a[1]+'<br><small>'+a[2]+'</small>';
   b.onclick=()=>{if(performance.now()-t0<500)return;U.lv[a[1]]=(U.lv[a[1]]||0)+1;a[3]();P.safe=1;P.next=null;box.style.display='none';state='play';sfx(500,1500,.3)};
-  box.appendChild(b);
+  cards.appendChild(b);
  }
+ const rate=[.5,.3,.1][Math.min(refundStep,2)],pct=Math.round(rate*100),returned=Math.floor(xpNeed*rate);
+ $('refundInfo').textContent=`마음에 드는 증강이 없다면 경험치를 반환하고 건너뜁니다. 반환량 ${pct}% (+${returned} 처치 경험치)`;
+ $('refundBtn').textContent=`경험치 반환 ${pct}%`;
+ $('refundBtn').onclick=()=>{if(performance.now()-t0<500)return;killXP=Math.min(xpNeed-1,killXP+returned);refundStep=Math.min(2,refundStep+1);P.safe=1;box.style.display='none';state='play';sfx(250,700,.2)};
  box.style.display='flex';
 }
 function strike(f,mult=1){
+ if(f.hp<=0)return;
  f.hit=dashId;f.hp-=U.atk*(mult||1);stop=.045;shake=Math.max(shake,7);
  if(f.hp>0){if(f.type==3){P.en=Math.min(U.max,P.en+.25);score+=20}boom(f.x,f.y,'#eafffd',10,.6);sfx(300,200,.1,'square');return}
- combo++;comboT=2.2;P.en=Math.min(U.max,P.en+U.refund);score+=Math.round((f.type+1)*10*Math.min(combo,20)*mult);
+ combo++;comboT=2.2;P.en=Math.min(U.max,P.en+U.refund);killXP++;score+=Math.round((f.type+1)*10*Math.min(combo,20)*mult);
  boom(f.x,f.y,['#ff3d81','#ffd23f','#b06bff','#ff5a36'][f.type],28);
  if(f.type==3){score+=1000*bossN;bossN++;P.hp++;P.maxHp++;bossAt=time+60;nextAug=time;flash=.8;shake=22;boom(f.x,f.y,'#ffd23f',90,1.8)}sfx(250+Math.min(combo,16)*60,60,.18,'square');
  if(combo%10==0){fever=5;flash=.6;shake=16;boom(P.x,P.y,'#21e6d8',60,1.6);sfx(100,1200,.5)}
@@ -120,9 +129,9 @@ function spawn(){
  const k=Math.random(),type=time>35&&k<.15?2:time>12&&k<.4?1:0;
  foes.push({id:++foeId,x,y,type,hp:type==2?30:type==1?20:10,max:type==2?30:type==1?20:10,r:[13,15,22][type],warn:.6,cd:rnd(1,2),rot:0,hit:0});
 }
-function hurt(){
+function hurt(damage=1){
  if(P.safe>0)return;
- P.hp--;P.safe=1.2;combo=0;fever=0;shake=18;flash=.7;stop=.12;boom(P.x,P.y,'#ff3d81',40);sfx(160,40,.4,'square',.16);
+ P.hp-=damage;P.safe=1.2;combo=0;fever=0;shake=18;flash=.7;stop=.12;boom(P.x,P.y,'#ff3d81',40);sfx(160,40,.4,'square',.16);
  if(P.hp<=0){
   state='over';overAt=performance.now();submit();const rec=score>best;
   if(rec){best=score;try{localStorage.setItem('flashBest',best)}catch(e){}}
@@ -141,7 +150,7 @@ function update(dt){
  if(!P.dash)P.en=Math.min(U.max,P.en+dt*(fever>0?2.4:sel?1.1:1.2)*U.regen);
  cam.x+=(P.x-W/2-cam.x)*Math.min(1,dt*8);cam.y+=(P.y-H/2-cam.y)*Math.min(1,dt*8);
  if(P.sw>0&&(P.sw-=dt)<=0)sweep();
- if(time>=nextAug&&!P.dash){nextAug=time+30;augment();return}
+ if(killXP>=xpNeed&&!P.dash){killXP-=xpNeed;augmentLevel++;xpNeed=8+augmentLevel*4;augment();return}
  foes=foes.filter(f=>f.type==3||Math.hypot(f.x-P.x,f.y-P.y)<900);
  if(time>=bossAt){bossAt=Infinity;const hp=140+(bossN-1)*50;foes.push({id:++foeId,x:P.x,y:P.y-Math.min(300,H*.36),type:3,hp,max:hp,r:42,warn:1.5,cd:2,rot:0,hit:0,n:0});sfx(80,400,.8,'square',.18)}
  if(U.missile&&(P.mt-=dt)<=0&&foes.some(f=>f.warn<=0)){P.mt=1.5;for(let i=0;i<U.missile;i++)missiles.push({x:P.x,y:P.y,a:-Math.PI/2+(i-(U.missile-1)/2)*.8,l:2.5})}
@@ -195,16 +204,16 @@ function update(dt){
   f.x+=dx/d*v*dt;f.y+=dy/d*v*dt;f.rot+=dt*(f.type==3?1:4);
   if(f.type==3&&(f.cd-=dt)<0){
    f.cd=2.4;f.n++;const aim=Math.atan2(dy,dx);
-   for(let i=0;i<(f.n%2?10+bossN:3);i++){const a=f.n%2?i*TAU/(10+bossN):aim+(i-1)*.25,sp=f.n%2?150:220;shots.push({x:f.x,y:f.y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp})}
+   for(let i=0;i<(f.n%2?10+bossN:3);i++){const a=f.n%2?i*TAU/(10+bossN):aim+(i-1)*.25,sp=f.n%2?150:220;shots.push({x:f.x,y:f.y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,damage:f.n%2?3:2})}
   }
-  if(f.type==1&&(f.cd-=dt)<0){f.cd=2;shots.push({x:f.x,y:f.y,vx:dx/d*190,vy:dy/d*190})}
-  if(!P.dash&&d<f.r+7)hurt();
+  if(f.type==1&&(f.cd-=dt)<0){f.cd=2;shots.push({x:f.x,y:f.y,vx:dx/d*220,vy:dy/d*220,damage:2})}
+  if(!P.dash&&d<f.r+7)hurt(f.type==3?5:f.type==2?3:2);
  }
  for(const s of shots){
   s.x+=s.vx*dt;s.y+=s.vy*dt;
   if(s.mine){const f=foes.find(f=>f.warn<=0&&f.hp>0&&Math.hypot(s.x-f.x,s.y-f.y)<f.r+6);if(f){dashId++;strike(f,1.5);s.x=-1e9}continue}
   const d=Math.hypot(s.x-P.x,s.y-P.y);
-  if(d<11&&!P.dash){hurt();s.x=-1e9}
+  if(d<11&&!P.dash){hurt(s.damage||2);s.x=-1e9}
   else if(d<24&&!s.near&&!P.dash){s.near=true;P.en=Math.min(U.max,P.en+.4);rings.push({x:P.x,y:P.y,r:14,l:.6,c:'#21e6d8'})}
  }
  shots=shots.filter(s=>s.x>-1e8&&Math.hypot(s.x-P.x,s.y-P.y)<700);
@@ -284,6 +293,7 @@ function draw(t){
  g.restore();
  if(state!='menu'){
   g.textAlign='left';text(score,16,40,30,'#eafffd');
+  g.textAlign='center';text(`${Math.floor(time/60)}:${String(Math.floor(time%60)).padStart(2,'0')}`,W/2,34,24,'#eafffd');text(`처치 ${killXP}/${xpNeed} · 증강 Lv.${augmentLevel}`,W/2,56,12,'#21e6d8');
   g.textAlign='right';text(`체력 ${Math.max(0,P.hp)}/${P.maxHp}`,W-16,31,17,'#ff3d81');g.fillStyle='#ffffff40';g.fillRect(W-156,39,140,9);g.fillStyle='#ff3d81';g.fillRect(W-156,39,140*clamp(P.hp/P.maxHp,0,1),9);
   g.textAlign='center';
   if(combo>1){text(combo+' 연속',W/2,80,26+Math.max(0,comboT-2)*60,'#ffd23f');g.fillStyle='#ffd23f';g.fillRect(W/2-comboT*25,90,comboT*50,4)}
@@ -300,7 +310,10 @@ function loop(ms){
  draw(ms/1000);if(state=='menu'||state=='over')preview(ms/1000);requestAnimationFrame(loop);
 }
 function aim(e){const r=cv.getBoundingClientRect();return[(e.clientX-r.left)/r.width*W+cam.x,(e.clientY-r.top)/r.height*H+cam.y]}
-cv.addEventListener('pointerdown',e=>{e.preventDefault();if(state=='play')dash(...aim(e))});
+cv.addEventListener('pointerdown',e=>{e.preventDefault();if(state==='play')dash(...aim(e))});
+$('pauseBtn').onclick=()=>{if(state==='play'){state='pause';renderPauseAugments();$('pausePanel').style.display='flex';}};
+$('resumeBtn').onclick=()=>{if(state==='pause'){$('pausePanel').style.display='none';state='play';}};
+$('giveUpBtn').onclick=()=>{if(state==='pause'){$('pausePanel').style.display='none';$('pauseBtn').style.display='none';state='menu';$('menu').style.display='flex';$('t').textContent='섬광 베기';$('d').textContent='캐릭터를 고르고 시작하세요.\\n적 공격을 아슬아슬하게 피하면 게이지 회복!';$('go').textContent='시작';}};
 $('go').onclick=()=>{if(performance.now()-overAt>900)start()};
 const API='https://auxfgtovbtggtyozbkmx.supabase.co/rest/v1/scores',KEY='sb_publishable_lozeeLxNcKJuFbaRjW1X_w_GvEb_yKQ';
 const authHeaders={apikey:KEY,Authorization:'Bearer '+KEY};
