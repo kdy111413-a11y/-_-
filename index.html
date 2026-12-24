@@ -195,7 +195,7 @@ function update(dt){
  for(const f of foes){
   if(f.warn>0){f.warn-=dt;continue}
   const dx=P.x-f.x,dy=P.y-f.y,d=Math.hypot(dx,dy)||1,v=[75+Math.min(70,time),25,45,d>420?220:34][f.type];
-  
+  if(f.kx||f.ky){f.x+=(f.kx||0)*dt;f.y+=(f.ky||0)*dt;f.kx=(f.kx||0)*Math.pow(.025,dt);f.ky=(f.ky||0)*Math.pow(.025,dt)}
   f.slow=Math.max(0,(f.slow||0)-dt);const slowFactor=f.slow>0?1-Math.min(.5,U.hairSlow*.2):1;
   f.x+=dx/d*v*slowFactor*dt;f.y+=dy/d*v*dt;f.rot+=dt*(f.type==3?1:4);
   if(f.type==3&&(f.cd-=dt)<0){
