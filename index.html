@@ -156,7 +156,17 @@ function update(dt){
   const target=foes.find(f=>f.id===d.targetId&&f.hp>0&&f.warn<=0);if(!target){d.dead=true;continue}
   d.x+=Math.cos(d.a)*560*dt;d.y+=Math.sin(d.a)*560*dt;
   if(Math.hypot(target.x-d.x,target.y-d.y)<target.r+13){strike(target,1);d.hit.push(target);
-   if(d.left>0){const next=foes.filter(f=>f.hp>0&&f.warn<=0&&!d.hit.includes(f)).sort((a,b)=>Math.hypot(a.x-d.x,a.y-d.y)-Math.hypot(b.x-d.x,b.y-d.y))[0];if(next){const dx=next.x-d.x,dy=next.y-d.y,side=Math.sign(Math.cos(d.a+Math.PI/2)*dx+Math.sin(d.a+Math.PI/2)*dy)||1;d.a+=side*Math.PI/2;d.targetId=next.id;d.left--;sfx(580,950,.09,'triangle')}else d.dead=true}else d.dead=true;
+   if(d.left>0){
+    const px=-Math.sin(d.a),py=Math.cos(d.a);
+    const candidates=foes.filter(f=>f.hp>0&&f.warn<=0&&!d.hit.includes(f)).map(f=>{
+     const dx=f.x-d.x,dy=f.y-d.y,side=Math.sign(dx*px+dy*py)||1;
+     const forward=dx*(px*side)+dy*(py*side),cross=Math.abs(dx*py-dy*px);
+     return {f,side,forward,cross,dist:Math.hypot(dx,dy)};
+    }).filter(v=>v.forward>0).sort((a,b)=>a.dist-b.dist||a.cross-b.cross);
+    const next=candidates[0];
+    if(next){d.a=Math.atan2(py*next.side,px*next.side);d.targetId=next.f.id;d.left--;sfx(580,950,.09,'triangle')}
+    else d.dead=true;
+   }else d.dead=true;
   }
  }
  drills=drills.filter(d=>!d.dead);
