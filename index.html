@@ -62,7 +62,7 @@ function sfx(f,to,len,type='sawtooth',vol=.1){
 }
 function start(){
  P={x:200,y:H/2,tx:200,ty:H/2,dash:false,safe:0,hp:50,maxHp:50,next:null,en:3,cd:0,swing:0,stun:0,side:1,a:0,charge:-1,px:200,py:0,ux:0,uy:-1};
- cam={x:P.x-W/2,y:P.y-H/2};U={max:3,regen:1,wide:0,refund:.2,shock:0,R:0,twin:0,dist:0,drillBounces:1,boom:0,missile:0,atk:sel===1?8:sel===2?7:10,lv:{}};killXP=0;augmentLevel=0;xpNeed=8;refundStep=0;
+ cam={x:P.x-W/2,y:P.y-H/2};U={max:3,regen:1,wide:0,refund:.2,shock:0,R:0,twin:0,dist:0,drillBounces:1,boom:0,missile:0,damageMult:1,drillBoom:0,hairSlow:0,moveSpeed:1,atk:sel===1?8:sel===2?7:10,lv:{}};killXP=0;augmentLevel=0;xpNeed=8;refundStep=0;
  if(!sel){U.max=P.en=4;U.wide=6;U.regen=1.15}
  bossAt=45;bossN=1;missiles=[];drills=[];P.mt=0;
  foes=[];foeId=0;hearts=[];shots=[];fx=[];rings=[];cuts=[];ghosts=[];score=combo=comboT=fever=time=0;spawnT=.3;
@@ -78,21 +78,22 @@ function go(ux,uy,len){
  P.ux=ux;P.uy=uy;P.tx=P.x+ux*len;P.ty=P.y+uy*len;
  P.dash=true;P.kills=0;dashId++;cuts.push({x:P.x,y:P.y,x2:P.x,y2:P.y,l:1,live:dashId});sfx(900,180,.12,'sawtooth',.06);
 }
-function blast(R,c){
+function blast(R,c,slow=false){
  dashId++;rings.push({x:P.x,y:P.y,r:R*.4,l:1,c});shake=Math.max(shake,6);
- for(const f of foes)if(f.warn<=0&&f.hp>0&&Math.hypot(f.x-P.x,f.y-P.y)<f.r+R)strike(f);
+ for(const f of foes)if(f.warn<=0&&f.hp>0&&Math.hypot(f.x-P.x,f.y-P.y)<f.r+R){if(slow&&sel===1&&U.hairSlow>0)f.slow=Math.max(f.slow||0,2.5);strike(f);}
  shots=shots.filter(s=>Math.hypot(s.x-P.x,s.y-P.y)>R);
 }
 function sweepR(){return(fever>0?115:85)+U.R}
-function sweep(){P.swing=.25;sfx(600,1500,.18,'triangle',.12);blast(sweepR(),'#21e6d8')}
+function sweep(){P.swing=.25;sfx(600,1500,.18,'triangle',.12);blast(sweepR(),'#21e6d8',true)}
 const AUG=[
  [-1,'공격력 강화','모든 캐릭터 공격력 +2',()=>U.atk+=2,5],[-1,'체력 강화','최대 체력 +10 및 체력 회복',()=>{P.maxHp+=10;P.hp=Math.min(P.maxHp,P.hp+10)},5],[-1,'단단한 몸','최대 체력 +5 및 체력 회복',()=>{P.maxHp+=5;P.hp=Math.min(P.maxHp,P.hp+5)},4],[-1,'넓은 주머니','게이지 최대치 +1칸',()=>U.max++,3],[-1,'빠른 호흡','게이지 회복 15% 증가',()=>U.regen+=.15,3],[-1,'긴 칼날','돌진 베기 폭 증가',()=>U.wide+=4,3],
  [0,'착지 충격파','돌진 종료 시 주변 공격 범위 증가',()=>U.shock+=25,3],[0,'유도탄','적을 쫓는 탄 발사 +1발',()=>U.missile++,2],[0,'흡수의 섬광','처치 시 게이지 회복량 증가',()=>U.refund+=.1,3],
- [1,'긴 트윈테일','회전 범위 증가',()=>U.R+=12,3],[1,'두 번 회전','회전 공격 추가',()=>U.twin++,1],[1,'가벼운 발','돌진 거리 증가',()=>U.dist+=25,3],
- [2,'연쇄 드릴','드릴이 직각으로 튕기는 횟수 +1',()=>U.drillBounces++,3],[2,'거대 드릴','드릴 공격 범위 증가',()=>U.wide+=5,3]
+ [1,'긴 트윈테일','트윈테일 공격 범위 증가',()=>U.R+=12,3],[1,'머리 묶기','트윈테일에 맞은 적의 이동속도 감소 (최대 50%)',()=>U.hairSlow++,3],[1,'두 번 회전','회전 공격 추가',()=>U.twin++,1],[1,'가벼운 발','돌진 거리 증가',()=>U.dist+=25,3],
+ [2,'연쇄 드릴','드릴의 튕김 횟수 +1',()=>U.drillBounces++,3],[2,'폭발 드릴','드릴로 처치 시 주변 적에게 드릴 최대 피해의 50% 폭발 피해',()=>U.drillBoom++,3],[2,'거대 드릴','드릴 공격 범위 증가',()=>U.wide+=5,3],
+ [-1,'고압전류','모든 피해량 +10% (최대 레벨 없음)',()=>U.damageMult+=.1,999999],[-1,'가벼운 걸음','이동속도와 돌진 거리 증가',()=>{U.moveSpeed+=.1;U.dist+=15},3]
 ];
 function ownedAugments(){const rows=Object.entries(U?.lv||{}).filter(([,n])=>n>0);return rows.length?rows.map(([name,n])=>`${name}  Lv.${n}`).join('<br>'):'아직 획득한 증강이 없습니다.'}
-function renderPauseAugments(){const own=Object.entries(U?.lv||{}).filter(([,n])=>n>0);const universal=AUG.filter(a=>a[0]<0&&U.lv[a[1]]>0).map(a=>`${a[1]} Lv.${U.lv[a[1]]}`).join('<br>')||'없음';const character=AUG.filter(a=>a[0]===sel-1&&U.lv[a[1]]>0).map(a=>`${a[1]} Lv.${U.lv[a[1]]}`).join('<br>')||'없음';$('pauseAugments').innerHTML='<b>공용 증강</b><br>'+universal+'<hr><b>캐릭터 전용 증강</b><br>'+character+'<hr><b>전체 획득 목록</b><br>'+ownedAugments()}
+function renderPauseAugments(){const own=Object.entries(U?.lv||{}).filter(([,n])=>n>0);const universal=AUG.filter(a=>a[0]<0&&U.lv[a[1]]>0).map(a=>`${a[1]} Lv.${U.lv[a[1]]}`).join('<br>')||'없음';const character=AUG.filter(a=>a[0]===sel&&U.lv[a[1]]>0).map(a=>`${a[1]} Lv.${U.lv[a[1]]}`).join('<br>')||'없음';$('pauseAugments').innerHTML='<b>공용 증강</b><br>'+universal+'<hr><b>캐릭터 전용 증강</b><br>'+character+'<hr><b>전체 획득 목록</b><br>'+ownedAugments()}
 function augment(){
  state='pick';const box=$('aug');box.innerHTML='<strong>증강 선택</strong><div id="augCards"></div><div id="refundInfo"></div><button id="refundBtn">경험치 반환</button>';const cards=$('augCards'),t0=performance.now();
  const mix=a=>a.sort(()=>Math.random()-.5);
@@ -107,12 +108,13 @@ function augment(){
  $('refundBtn').onclick=()=>{if(performance.now()-t0<500)return;killXP=Math.min(xpNeed-1,killXP+returned);refundStep=Math.min(2,refundStep+1);P.safe=2;box.style.display='none';state='play';sfx(250,700,.2)};
  box.style.display='flex';
 }
-function strike(f,mult=1){
+function strike(f,mult=1,noExplosion=false){
  if(f.hp<=0)return;
- f.hit=dashId;f.hp-=U.atk*(mult||1);stop=.045;shake=Math.max(shake,7);
+ f.hit=dashId;f.hp-=U.atk*(mult||1)*(U.damageMult||1);stop=.045;shake=Math.max(shake,7);
  if(f.hp>0){if(f.type==3){P.en=Math.min(U.max,P.en+.25);score+=20}boom(f.x,f.y,'#eafffd',10,.6);sfx(300,200,.1,'square');return}
  combo++;comboT=2.2;P.en=Math.min(U.max,P.en+U.refund);killXP++;if(Math.random()<.14)hearts.push({x:f.x,y:f.y,age:0});score+=Math.round((f.type+1)*10*Math.min(combo,20)*mult);
  boom(f.x,f.y,['#ff3d81','#ffd23f','#b06bff','#ff5a36'][f.type],28);
+ if(sel===2&&U.drillBoom>0&&!noExplosion){const radius=45+U.drillBoom*15;boom(f.x,f.y,'#ff9b3d',18,.65);for(const e of foes)if(e!==f&&e.hp>0&&e.warn<=0&&Math.hypot(e.x-f.x,e.y-f.y)<radius+e.r)strike(e,.5,true)}
  if(f.type==3){score+=1000*bossN;bossN++;P.hp++;P.maxHp++;bossAt=time+60;nextAug=time;flash=.8;shake=22;boom(f.x,f.y,'#ffd23f',90,1.8)}sfx(250+Math.min(combo,16)*60,60,.18,'square');
  if(combo%10==0){fever=5;flash=.6;shake=16;boom(P.x,P.y,'#21e6d8',60,1.6);sfx(100,1200,.5)}
 }
@@ -182,7 +184,7 @@ function update(dt){
  spawnT-=dt;
  if(spawnT<=0&&foes.length<14+Math.min(10,time/15|0)){spawn();if(time>20&&Math.random()<.4)spawn();spawnT=Math.max(.35,1-time*.01)}
  if(P.dash){
-  const ox=P.x,oy=P.y,dx=P.tx-ox,dy=P.ty-oy,d=Math.hypot(dx,dy),step=2000*dt;
+  const ox=P.x,oy=P.y,dx=P.tx-ox,dy=P.ty-oy,d=Math.hypot(dx,dy),step=2000*dt*U.moveSpeed;
   if(d<=step){P.x=P.tx;P.y=P.ty}else{P.x+=dx/d*step;P.y+=dy/d*step}
   ghosts.push({x:ox,y:oy,l:1});
   const c=cuts[cuts.length-1];c.x2=P.x;c.y2=P.y;
@@ -202,7 +204,8 @@ function update(dt){
  for(const f of foes){
   if(f.warn>0){f.warn-=dt;continue}
   const dx=P.x-f.x,dy=P.y-f.y,d=Math.hypot(dx,dy)||1,v=[75+Math.min(70,time),25,45,d>420?220:34][f.type];
-  f.x+=dx/d*v*dt;f.y+=dy/d*v*dt;f.rot+=dt*(f.type==3?1:4);
+  f.slow=Math.max(0,(f.slow||0)-dt);const slowFactor=f.slow>0?1-Math.min(.5,U.hairSlow*.2):1;
+  f.x+=dx/d*v*slowFactor*dt;f.y+=dy/d*v*dt;f.rot+=dt*(f.type==3?1:4);
   if(f.type==3&&(f.cd-=dt)<0){
    f.cd=2.4;f.n++;const aim=Math.atan2(dy,dx);
    for(let i=0;i<(f.n%2?10+bossN:3);i++){const a=f.n%2?i*TAU/(10+bossN):aim+(i-1)*.25,sp=f.n%2?150:220;shots.push({x:f.x,y:f.y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,damage:f.n%2?4:3})}
