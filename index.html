@@ -172,7 +172,7 @@ function update(dt){
   if(P.x==P.tx&&P.y==P.ty){
    if(sel===2){
     if(P.tetoPhase==='approach'){
-     const radius=62+U.wide;const first=foes.filter(f=>f.hp>0&&f.warn<=0&&Math.hypot(f.x-P.x,f.y-P.y)<=Math.min(TETO_BOUNCE_RANGE,P.tetoFirstDistance||0)).sort((a,b)=>Math.hypot(a.x-P.x,a.y-P.y)-Math.hypot(b.x-P.x,b.y-P.y))[0];
+     const radius=62+U.wide;const first=foes.filter(f=>f.hp>0&&f.warn<=0&&Math.hypot(f.x-P.x,f.y-P.y)<=TETO_BOUNCE_RANGE).sort((a,b)=>Math.hypot(a.x-P.x,a.y-P.y)-Math.hypot(b.x-P.x,b.y-P.y))[0];
      rings.push({x:P.x,y:P.y,r:radius,l:.45,c:'#eafffd'});
      if(first){P.tetoFirstDistance=Math.hypot(first.x-P.x,first.y-P.y);P.tetoPhase='attack';P.tetoTarget=first.id;P.tx=first.x;P.ty=first.y;}
      else{P.tetoPhase='return';P.tx=P.drillDestination[0];P.ty=P.drillDestination[1];}
