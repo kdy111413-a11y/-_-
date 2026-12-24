@@ -47,7 +47,7 @@ input{display:none}
 </div>
 <script>
 const $=id=>document.getElementById(id),cv=$('c');let g=cv.getContext('2d');const TAU=Math.PI*2;
-let bossAt,bossN,missiles=[],W=520,cam={x:0,y:0},U,nextAug,H=700,S=1,state='menu',P,foes=[],shots=[],fx=[],rings=[],cuts=[],ghosts=[],score=0,combo=0,comboT=0,fever=0,time=0,spawnT=0,stop=0,shake=0,flash=0,dashId=0,best=0,ac,overAt=0;
+let bossAt,bossN,missiles=[],drills=[],W=520,cam={x:0,y:0},U,nextAug,H=700,S=1,state='menu',P,foes=[],shots=[],fx=[],rings=[],cuts=[],ghosts=[],score=0,combo=0,comboT=0,fever=0,time=0,spawnT=0,stop=0,shake=0,flash=0,dashId=0,best=0,ac,overAt=0;
 try{best=+localStorage.getItem('flashBest')||0}catch(e){}
 const rnd=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function resize(){const d=Math.min(1.5,devicePixelRatio||1);cv.width=cv.clientWidth*d;cv.height=cv.clientHeight*d;S=Math.min(cv.width,cv.height)/520;W=cv.width/S;H=cv.height/S}
@@ -60,9 +60,9 @@ function sfx(f,to,len,type='sawtooth',vol=.1){
 }
 function start(){
  P={x:200,y:H/2,tx:200,ty:H/2,dash:false,safe:0,hp:3,maxHp:3,next:null,en:3,cd:0,swing:0,stun:0,side:1,a:0,charge:-1,px:200,py:0,ux:0,uy:-1};
- cam={x:P.x-W/2,y:P.y-H/2};U={max:3,regen:1,wide:0,refund:.35,shock:0,R:0,twin:0,dist:0,drills:1,boom:0,missile:0};nextAug=20;
+ cam={x:P.x-W/2,y:P.y-H/2};U={max:3,regen:1,wide:0,refund:.35,shock:0,R:0,twin:0,dist:0,drillBounces:1,boom:0,missile:0};nextAug=20;
  if(!sel){U.max=P.en=4;U.wide=6;U.regen=1.15}
- bossAt=45;bossN=1;missiles=[];P.mt=0;
+ bossAt=45;bossN=1;missiles=[];drills=[];P.mt=0;
  foes=[];shots=[];fx=[];rings=[];cuts=[];ghosts=[];score=combo=comboT=fever=time=0;spawnT=.3;
  state='play';$('menu').style.display='none';sfx(200,900,.3);
 }
@@ -94,7 +94,7 @@ const AUG=[
  [1,'긴 트윈테일','회전 범위 증가',()=>U.R+=25],
  [1,'두 번 회전','회전이 한 번 더 나갑니다',()=>U.twin++],
  [1,'가벼운 발','돌진 거리 증가',()=>U.dist+=60],
- [2,'추가 드릴','돌진할 때 드릴 개수 +1',()=>U.drills++],
+ [2,'연쇄 드릴','발사한 드릴이 튕기는 횟수 +1',()=>U.drillBounces++],
  [2,'거대 드릴','드릴 폭 증가',()=>U.wide+=14],
  [2,'강화 드릴','드릴 공격 폭 증가',()=>U.wide+=14]
 ];
@@ -161,6 +161,14 @@ function update(dt){
   if(f&&nd<f.r+10){const keep=f.hit,d=sel;strike(f);f.hit=keep;m.l=0}
  }
  missiles=missiles.filter(m=>m.l>0);
+ for(const d of drills){
+  const target=foes.filter(f=>f.hp>0&&f.warn<=0&&!d.hit.includes(f)).sort((a,b)=>Math.hypot(a.x-d.x,a.y-d.y)-Math.hypot(b.x-d.x,b.y-d.y))[0];
+  if(!target){d.dead=true;continue}
+  const desired=Math.atan2(target.y-d.y,target.x-d.x),turn=Math.atan2(Math.sin(desired-d.a),Math.cos(desired-d.a));
+  d.a+=clamp(turn,-10*dt,10*dt);d.x+=Math.cos(d.a)*540*dt;d.y+=Math.sin(d.a)*540*dt;
+  if(Math.hypot(target.x-d.x,target.y-d.y)<target.r+13){strike(target,1.25);d.hit.push(target);if(d.left>0){d.left--;sfx(580,950,.09,'triangle')}else d.dead=true}
+ }
+ drills=drills.filter(d=>!d.dead);
  spawnT-=dt;
  if(spawnT<=0&&foes.length<14+Math.min(10,time/15|0)){spawn();if(time>20&&Math.random()<.4)spawn();spawnT=Math.max(.35,1-time*.01)}
  if(P.dash){
@@ -168,16 +176,16 @@ function update(dt){
   if(d<=step){P.x=P.tx;P.y=P.ty}else{P.x+=dx/d*step;P.y+=dy/d*step}
   ghosts.push({x:ox,y:oy,l:1});
   const c=cuts[cuts.length-1];c.x2=P.x;c.y2=P.y;
-  const wide=(sel==2?26+(U.drills-1)*12:14)+U.wide+(fever>0?18:0);
+  const wide=(sel==2?26:14)+U.wide+(fever>0?18:0);
   for(const f of foes){
-   if(f.warn>0||f.hit==dashId||segDist(f.x,f.y,ox,oy,P.x,P.y)>f.r+wide)continue;
+   if(sel==2||f.warn>0||f.hit==dashId||segDist(f.x,f.y,ox,oy,P.x,P.y)>f.r+wide)continue;
    strike(f);
   }
   shots=shots.filter(s=>segDist(s.x,s.y,ox,oy,P.x,P.y)>wide+5);
   if(P.x==P.tx&&P.y==P.ty){
    P.dash=false;cuts.forEach(c=>c.live=0);
    for(const f of foes)if(f.type==3&&f.hp>0){const d=Math.hypot(P.x-f.x,P.y-f.y)||1;if(d<f.r+16){P.x=f.x+(d>1?(P.x-f.x)/d:0)*(f.r+18);P.y=f.y+(d>1?(P.y-f.y)/d:1)*(f.r+18);P.safe=Math.max(P.safe,.3)}}
-   if(sel==1){sweep();P.sw=.28*Math.min(1,U.twin)}if(U.shock)blast(U.shock,'#eafffd');if(P.next){const n=P.next;P.next=null;dash(...n)}
+   if(sel==2){drills.push({x:P.x,y:P.y,a:Math.atan2(P.uy,P.ux),left:U.drillBounces,hit:[]});sfx(720,260,.18,'triangle',.14)}if(sel==1){sweep();P.sw=.28*Math.min(1,U.twin)}if(U.shock)blast(U.shock,'#eafffd');if(P.next){const n=P.next;P.next=null;dash(...n)}
   }
  }
  foes=foes.filter(f=>f.hp>0);
@@ -237,10 +245,6 @@ function hero(t){
   if(P.swing>0){const R=sweepR(),a=(1-P.swing/.25)*TAU;part(IMG.mt,P.x,P.y,a,R,1);part(IMG.mt,P.x,P.y,a+Math.PI,R,-1)}
   head(IMG.m);
  }else if(sel==2){
-  if(P.dash){
-   const a=Math.atan2(P.uy,P.ux),f=Math.sin(t*70)>0?1:-1;
-   for(let k=0;k<U.drills;k++){const offset=(k-(U.drills-1)/2)*18;part(IMG.tt,P.x+P.ux*24-P.uy*offset,P.y+P.uy*24+P.ux*offset,a,68,1)}
-  }
   head(IMG.t);
  }else{g.shadowColor='#21e6d8';g.shadowBlur=20;g.fillStyle='#eafffd';poly(P.x,P.y,12,4,t*(P.dash?30:3));g.fill()}
  g.restore();
@@ -267,6 +271,7 @@ function draw(t){
    const mh=f.max||(f.type==2?2:1),bw=f.type==3?64:34,bh=5,bx=f.x-bw/2,by=f.y-f.r-13;g.globalCompositeOperation='source-over';g.fillStyle='#ffffff55';g.fillRect(bx,by,bw,bh);g.fillStyle=f.type==3?'#ff5a36':'#ff3d81';g.fillRect(bx,by,bw*clamp(f.hp/mh,0,1),bh);g.font="10px sans-serif";g.textAlign='center';g.fillStyle='#eafffd';g.fillText(`${Math.max(0,f.hp)}/${mh}`,f.x,by-3);g.globalCompositeOperation='lighter';
  }
  for(const m of missiles)line(m.x-Math.cos(m.a)*16,m.y-Math.sin(m.a)*16,m.x,m.y,'#8dff7a',6);
+ for(const d of drills)part(IMG.tt,d.x,d.y,d.a,42,1);
  for(const s of shots){line(s.x-s.vx*.08,s.y-s.vy*.08,s.x,s.y,'#ffd23f',5)}
  for(const c of cuts){const w=(fever>0?30:12)*c.l;line(c.x,c.y,c.x2,c.y2,`rgba(33,230,216,${c.l*.6})`,w);line(c.x,c.y,c.x2,c.y2,`rgba(255,255,255,${c.l})`,w*.3)}
  for(const s of ghosts){g.fillStyle=`rgba(255,61,129,${s.l*.4})`;poly(s.x,s.y,13,4,0);g.fill()}
