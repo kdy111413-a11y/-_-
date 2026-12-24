@@ -160,7 +160,7 @@ function update(dt){
   const ox=P.x,oy=P.y;let tx=P.tx,ty=P.ty;const step=2000*dt*U.moveSpeed;
   if(sel===2){while(P.drillTarget&&P.drillTarget.hp<=0)P.drillTarget=P.drillQueue.shift()||null;if(P.drillTarget){tx=P.drillTarget.x;ty=P.drillTarget.y;}else if(P.drillDestination){tx=P.drillDestination[0];ty=P.drillDestination[1];}}
   const dx=tx-ox,dy=ty-oy,d=Math.hypot(dx,dy);
-  if(sel===2){const desired=Math.atan2(dy,dx);P.ux=Math.cos(desired);P.uy=Math.sin(desired);if(d<=step){P.x=tx;P.y=ty;if(P.drillTarget){const target=P.drillTarget;P.drillTarget=null;if(target.hp>0){P.drillHits.push(target);strike(target);sfx(720,260,.12,'triangle');}P.drillTarget=P.drillQueue.shift()||null;if(target.type===3&&target.hp>0&&!P.drillTarget&&P.drillBossExit)P.drillDestination=P.drillBossExit;}}else{P.x+=P.ux*Math.min(step,d);P.y+=P.uy*Math.min(step,d);}}else if(d<=step){P.x=tx;P.y=ty;}else{P.x+=dx/d*step;P.y+=dy/d*step;}
+  if(sel===2){const desired=Math.atan2(dy,dx);P.ux=Math.cos(desired);P.uy=Math.sin(desired);if(d<=step){P.x=tx;P.y=ty;if(P.drillTarget){const target=P.drillTarget;P.drillTarget=null;if(target.hp>0){P.drillHits.push(target);strike(target);sfx(720,260,.12,'triangle');}P.drillTarget=P.drillQueue.shift()||null;if(target.type===3&&target.hp>0&&!P.drillTarget&&P.drillBossExit){P.drillDestination=P.drillBossExit;P.tx=P.drillBossExit[0];P.ty=P.drillBossExit[1];}}}else{P.x+=P.ux*Math.min(step,d);P.y+=P.uy*Math.min(step,d);}}else if(d<=step){P.x=tx;P.y=ty;}else{P.x+=dx/d*step;P.y+=dy/d*step;}
   ghosts.push({x:ox,y:oy,l:1,char:sel});
   if(sel===2){cuts.push({x:ox,y:oy,x2:P.x,y2:P.y,l:1,live:0,tetoTrail:1});}else{const c=cuts[cuts.length-1];c.x2=P.x;c.y2=P.y;}
   const wide=14+U.wide+(fever>0?18:0);
