@@ -88,7 +88,7 @@ function sweep(){P.swing=.25;sfx(600,1500,.18,'triangle',.12);blast(sweepR(),'#2
 const AUG=[
  [1,'긴 트윈테일','트윈테일 공격 범위 증가',()=>U.R+=12,3],[1,'머리 묶기','트윈테일에 맞은 적의 이동속도 감소 (최대 50%)',()=>U.hairSlow++,3],
  [2,'연쇄 드릴','테토 공격의 튕김 횟수 +1회',()=>U.drillBounces++,3],[2,'폭발 드릴','드릴로 처치 시 주변 적에게 드릴 최대 피해의 50% 폭발 피해',()=>U.drillBoom++,3],
- [-1,'고압전류','모든 피해량 +10%',()=>U.damageMult+=.1,999999],[-1,'가벼운 걸음','이동속도와 돌진 거리 증가',()=>{U.moveSpeed+=.1;U.dist+=15},3]
+ [-1,'고압전류','모든 피해량 +10%',()=>U.damageMult+=.1,999999],[-1,'고속 회복','게이지 회복 속도 +20%',()=>U.regen+=.2,5],[-1,'가벼운 걸음','이동속도와 돌진 거리 증가',()=>{U.moveSpeed+=.1;U.dist+=15},3]
 ];
 function ownedAugments(){const rows=Object.entries(U?.lv||{}).filter(([,n])=>n>0);return rows.length?rows.map(([name,n])=>`${name}  Lv.${n}`).join('<br>'):'아직 획득한 증강이 없습니다.'}
 function renderPauseAugments(){const own=Object.entries(U?.lv||{}).filter(([,n])=>n>0);const universal=AUG.filter(a=>a[0]<0&&U.lv[a[1]]>0).map(a=>`${a[1]} Lv.${U.lv[a[1]]}`).join('<br>')||'없음';const character=AUG.filter(a=>a[0]===sel&&U.lv[a[1]]>0).map(a=>`${a[1]} Lv.${U.lv[a[1]]}`).join('<br>')||'없음';$('pauseAugments').innerHTML='<b>공용 증강</b><br>'+universal+'<hr><b>캐릭터 전용 증강</b><br>'+character+'<hr><b>전체 획득 목록</b><br>'+ownedAugments()}
