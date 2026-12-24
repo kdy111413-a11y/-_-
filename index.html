@@ -72,7 +72,7 @@ function dash(x,y,autoTeto=false){
  if(P.dash){P.next=[x,y];return}
  const dx=x-P.x,dy=y-P.y,d=Math.hypot(dx,dy);if(d<8)return;
  if(P.en<1){sfx(120,80,.08,'square',.08);return}
- P.en--;const dashLen=sel?clamp(d,110,[0,200,240][sel]+U.dist+(fever>0?80:0)):Math.max(d,110);const endX=P.x+dx/d*dashLen,endY=P.y+dy/d*dashLen;if(sel===2){P.drillHits=[];P.drillMax=1+U.drillBounces;P.drillTarget=null;P.drillBossExit=null;if(autoTeto){P.drillTarget=foes.filter(f=>f.hp>0&&f.warn<=0).sort((a,b)=>Math.hypot(a.x-P.x,a.y-P.y)-Math.hypot(b.x-P.x,b.y-P.y))[0]||null;}}go(dx/d,dy/d,dashLen);if(sel===2)P.drillDestination=[P.tx,P.ty];
+ P.en--;const dashLen=sel?clamp(d,110,[0,200,240][sel]+U.dist+(fever>0?80:0)):Math.max(d,110);const endX=P.x+dx/d*dashLen,endY=P.y+dy/d*dashLen;if(sel===2){P.drillHits=[];P.drillMax=2+U.drillBounces;P.drillTarget=null;P.drillBossExit=null;if(autoTeto){P.drillTarget=foes.filter(f=>f.hp>0&&f.warn<=0).sort((a,b)=>Math.hypot(a.x-P.x,a.y-P.y)-Math.hypot(b.x-P.x,b.y-P.y))[0]||null;}}go(dx/d,dy/d,dashLen);if(sel===2)P.drillDestination=[P.tx,P.ty];
 }
 function go(ux,uy,len){
  P.ux=ux;P.uy=uy;P.tx=P.x+ux*len;P.ty=P.y+uy*len;
@@ -127,7 +127,7 @@ function segDist(px,py,ax,ay,bx,by){
 function spawn(){
  let x,y;const a=rnd(0,TAU),r=rnd(170,Math.max(320,Math.max(W,H)*.55));x=P.x+Math.cos(a)*r;y=P.y+Math.sin(a)*r;
  const k=Math.random(),type=time>35&&k<.15?2:time>12&&k<.4?1:0;
- foes.push({id:++foeId,x,y,type,hp:type==2?30:type==1?20:10,max:type==2?30:type==1?20:10,r:[13,15,22][type],warn:.6,cd:rnd(1,2),rot:0,hit:0});
+ const hp=type==2?24:type==1?16:8;foes.push({id:++foeId,x,y,type,hp,max:hp,r:[13,15,22][type],warn:.6,cd:rnd(1,2),rot:0,hit:0});
 }
 function hurt(damage=1){
  if(P.safe>0)return;
