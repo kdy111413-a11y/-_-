@@ -72,7 +72,7 @@ function dash(x,y,autoTeto=false,finalDestination=null){
  if(P.dash){P.next=[x,y,autoTeto,finalDestination];return}
  const dx=x-P.x,dy=y-P.y,d=Math.hypot(dx,dy);if(d<8)return;
  const consumesAttack=true;if(P.en<1){sfx(120,80,.08,'square',.08);return}
- P.en--;const dashLen=sel===2?d:(sel?clamp(d,110,[0,200,240][sel]+U.dist+(fever>0?80:0)):Math.max(d,110));const endX=P.x+dx/d*dashLen,endY=P.y+dy/d*dashLen;if(sel===2){P.tetoHit=[];P.tetoPhase='approach';P.tetoTarget=null;P.tetoFirstDistance=0;}go(dx/d,dy/d,dashLen);if(sel===2){P.drillDestination=finalDestination?[finalDestination[0],finalDestination[1]]:[P.tx,P.ty];P.tx=P.drillDestination[0];P.ty=P.drillDestination[1];}
+ P.en--;const dashLen=sel===2?d:(sel?clamp(d,110,[0,200,240][sel]+U.dist+(fever>0?80:0)):Math.max(d,110));const endX=P.x+dx/d*dashLen,endY=P.y+dy/d*dashLen;if(sel===2){P.tetoHit=[];P.tetoPhase='approach';P.tetoTarget=null;P.tetoLastTarget=null;P.tetoFirstDistance=0;}go(dx/d,dy/d,dashLen);if(sel===2){P.drillDestination=finalDestination?[finalDestination[0],finalDestination[1]]:[P.tx,P.ty];P.tx=P.drillDestination[0];P.ty=P.drillDestination[1];}
 }
 function go(ux,uy,len){
  P.ux=ux;P.uy=uy;P.tx=P.x+ux*len;P.ty=P.y+uy*len;
@@ -161,7 +161,7 @@ function update(dt){
  if(P.dash){
   const ox=P.x,oy=P.y;let tx=P.tx,ty=P.ty;const step=2000*dt*U.moveSpeed;
   if(sel===2)P.safe=Math.max(P.safe,.08);
-  if(sel===2&&P.tetoPhase==='attack'){const target=foes.find(f=>f.id===P.tetoTarget&&f.hp>0&&f.warn<=0);if(target){P.tx=target.x;P.ty=target.y;}else{const next=P.tetoHit.length<3+U.drillBounces?foes.filter(f=>f.hp>0&&f.warn<=0&&!P.tetoHit.includes(f.id)&&Math.hypot(f.x-P.x,f.y-P.y)<=Math.min(TETO_BOUNCE_RANGE,P.tetoFirstDistance||0)).sort((a,b)=>Math.hypot(a.x-P.x,a.y-P.y)-Math.hypot(b.x-P.x,b.y-P.y))[0]:null;if(next){P.tetoTarget=next.id;P.tx=next.x;P.ty=next.y;}else{P.tetoPhase='return';P.tetoTarget=null;P.tx=P.drillDestination[0];P.ty=P.drillDestination[1];}}}
+  if(sel===2&&P.tetoPhase==='attack'){const target=foes.find(f=>f.id===P.tetoTarget&&f.hp>0&&f.warn<=0);if(target){P.tx=target.x;P.ty=target.y;}else{const next=P.tetoHit.length<3+U.drillBounces?(foes.filter(f=>f.hp>0&&f.warn<=0&&!P.tetoHit.includes(f.id)&&Math.hypot(f.x-P.x,f.y-P.y)<=Math.min(TETO_BOUNCE_RANGE,P.tetoFirstDistance||0)).sort((a,b)=>Math.hypot(a.x-P.x,a.y-P.y)-Math.hypot(b.x-P.x,b.y-P.y))[0]||foes.find(f=>f.id===P.tetoLastTarget&&f.hp>0&&f.warn<=0)):null;if(next){P.tetoTarget=next.id;P.tx=next.x;P.ty=next.y;}else{P.tetoPhase='return';P.tetoTarget=null;P.tx=P.drillDestination[0];P.ty=P.drillDestination[1];}}}
   const dx=P.tx-ox,dy=P.ty-oy,d=Math.hypot(dx,dy);
   if(d<=step){P.x=P.tx;P.y=P.ty;}else{P.x+=dx/d*step;P.y+=dy/d*step;}
   ghosts.push({x:ox,y:oy,l:1,char:sel});
@@ -178,8 +178,8 @@ function update(dt){
      else{P.tetoPhase='return';P.tx=P.drillDestination[0];P.ty=P.drillDestination[1];}
     }else if(P.tetoPhase==='attack'){
      const target=foes.find(f=>f.id===P.tetoTarget&&f.hp>0&&f.warn<=0);
-     if(target){strike(target);P.tetoHit.push(target.id);boom(target.x,target.y,'#ff3d81',12,.7);}
-     const next=P.tetoHit.length<3+U.drillBounces?foes.filter(f=>f.hp>0&&f.warn<=0&&!P.tetoHit.includes(f.id)&&Math.hypot(f.x-P.x,f.y-P.y)<=Math.min(TETO_BOUNCE_RANGE,P.tetoFirstDistance||0)).sort((a,b)=>Math.hypot(a.x-P.x,a.y-P.y)-Math.hypot(b.x-P.x,b.y-P.y))[0]:null;
+     if(target){strike(target);P.tetoHit.push(target.id);P.tetoLastTarget=target.id;boom(target.x,target.y,'#ff3d81',12,.7);}
+     const next=P.tetoHit.length<3+U.drillBounces?(foes.filter(f=>f.hp>0&&f.warn<=0&&!P.tetoHit.includes(f.id)&&Math.hypot(f.x-P.x,f.y-P.y)<=Math.min(TETO_BOUNCE_RANGE,P.tetoFirstDistance||0)).sort((a,b)=>Math.hypot(a.x-P.x,a.y-P.y)-Math.hypot(b.x-P.x,b.y-P.y))[0]||foes.find(f=>f.id===P.tetoLastTarget&&f.hp>0&&f.warn<=0)):null;
      if(next){P.tetoTarget=next.id;P.tx=next.x;P.ty=next.y;sfx(580,950,.09,'triangle');}
      else{P.tetoPhase='return';P.tetoTarget=null;P.tx=P.drillDestination[0];P.ty=P.drillDestination[1];}
     }else{P.dash=false;P.tetoPhase=null;P.tetoTarget=null;P.drillDestination=null;sfx(720,260,.18,'triangle',.14);}
