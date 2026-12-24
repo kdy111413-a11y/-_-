@@ -208,7 +208,7 @@ function update(dt){
   if(s.mine){const f=foes.find(f=>f.warn<=0&&f.hp>0&&Math.hypot(s.x-f.x,s.y-f.y)<f.r+6);if(f){dashId++;strike(f,1.5);s.x=-1e9}continue}
   const d=Math.hypot(s.x-P.x,s.y-P.y);
   if(d<11&&!P.dash){hurt(s.damage||3);s.x=-1e9}
-  else if(d<24&&!s.near&&!P.dash&&P.swing<=0&&!(P.sw>0)){s.near=true;P.en=Math.min(U.max,P.en+.4);rings.push({x:P.x,y:P.y,r:14,l:.6,c:'#21e6d8'})}
+  else if(d<24&&!s.near&&!P.dash){s.near=true;rings.push({x:P.x,y:P.y,r:14,l:.6,c:'#21e6d8'})}
  }
  shots=shots.filter(s=>s.x>-1e8&&Math.hypot(s.x-P.x,s.y-P.y)<700);
 }
