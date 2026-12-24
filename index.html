@@ -69,7 +69,7 @@ function start(){
  state='play';$('menu').style.display='none';$('pauseBtn').style.display='block';$('pausePanel').style.display='none';sfx(200,900,.3);
 }
 function dash(x,y,autoTeto=false,finalDestination=null){
- if(P.dash){P.next=[x,y];return}
+ if(P.dash){P.next=[x,y,autoTeto,finalDestination];return}
  const dx=x-P.x,dy=y-P.y,d=Math.hypot(dx,dy);if(d<8)return;
  const consumesAttack=!(sel===2&&!autoTeto);if(consumesAttack&&P.en<1){sfx(120,80,.08,'square',.08);return}
  if(consumesAttack)P.en--;const dashLen=sel?clamp(d,110,[0,200,240][sel]+U.dist+(fever>0?80:0)):Math.max(d,110);const endX=P.x+dx/d*dashLen,endY=P.y+dy/d*dashLen;if(sel===2){P.drillHits=[];P.drillMax=3+U.drillBounces;P.drillTarget=null;P.drillRecoil=null;P.drillBossExit=null;if(autoTeto){P.drillTarget=foes.filter(f=>f.hp>0&&f.warn<=0).sort((a,b)=>Math.hypot(a.x-P.x,a.y-P.y)-Math.hypot(b.x-P.x,b.y-P.y))[0]||null;}}go(dx/d,dy/d,dashLen);if(sel===2){P.drillDestination=finalDestination?[finalDestination[0],finalDestination[1]]:[P.tx,P.ty];P.tx=P.drillDestination[0];P.ty=P.drillDestination[1];}
@@ -306,9 +306,9 @@ function loop(ms){
 }
 function aim(e){const r=cv.getBoundingClientRect();return[(e.clientX-r.left)/r.width*W+cam.x,(e.clientY-r.top)/r.height*H+cam.y]}
 let tetoTapAt=0,tetoTapPos=null,tetoTapTimer=null;
-function tetoAutoAttack(destination){if(state==='play'&&!P.dash){const target=foes.filter(f=>f.hp>0&&f.warn<=0).sort((a,b)=>Math.hypot(a.x-P.x,a.y-P.y)-Math.hypot(b.x-P.x,b.y-P.y))[0];if(target)dash(target.x,target.y,true,destination);}}
+function tetoAutoAttack(destination){if(state==='play'){const target=foes.filter(f=>f.hp>0&&f.warn<=0).sort((a,b)=>Math.hypot(a.x-P.x,a.y-P.y)-Math.hypot(b.x-P.x,b.y-P.y))[0];if(target)dash(target.x,target.y,true,destination);}}
 cv.addEventListener('pointerdown',e=>{e.preventDefault();if(state!=='play')return;if(sel===2){cv.setPointerCapture?.(e.pointerId);return;}dash(...aim(e))});
-cv.addEventListener('pointerup',e=>{if(sel!==2||state!=='play'||P.dash)return;e.preventDefault();const p=aim(e),now=performance.now();if(tetoTapAt&&now-tetoTapAt<280&&tetoTapPos&&Math.hypot(p[0]-tetoTapPos[0],p[1]-tetoTapPos[1])<48){clearTimeout(tetoTapTimer);tetoTapTimer=null;tetoTapAt=0;tetoTapPos=null;tetoAutoAttack(p);}else{if(tetoTapTimer)clearTimeout(tetoTapTimer);tetoTapAt=now;tetoTapPos=p;tetoTapTimer=setTimeout(()=>{const q=tetoTapPos;tetoTapTimer=null;tetoTapAt=0;tetoTapPos=null;if(state==='play'&&!P.dash)dash(q[0],q[1]);},280)}});
+cv.addEventListener('pointerup',e=>{if(sel!==2||state!=='play')return;e.preventDefault();const p=aim(e),now=performance.now();if(tetoTapAt&&now-tetoTapAt<280&&tetoTapPos&&Math.hypot(p[0]-tetoTapPos[0],p[1]-tetoTapPos[1])<48){clearTimeout(tetoTapTimer);tetoTapTimer=null;tetoTapAt=0;tetoTapPos=null;tetoAutoAttack(p);}else{if(tetoTapTimer)clearTimeout(tetoTapTimer);tetoTapAt=now;tetoTapPos=p;tetoTapTimer=setTimeout(()=>{const q=tetoTapPos;tetoTapTimer=null;tetoTapAt=0;tetoTapPos=null;if(state==='play'&&!P.dash)dash(q[0],q[1]);},280)}});
 cv.addEventListener('pointercancel',()=>{if(tetoTapTimer)clearTimeout(tetoTapTimer);tetoTapTimer=null;tetoTapAt=0;tetoTapPos=null});
 $('pauseBtn').onclick=()=>{if(state==='play'){state='pause';renderPauseAugments();$('pausePanel').style.display='flex';}};
 $('resumeBtn').onclick=()=>{if(state==='pause'){$('pausePanel').style.display='none';state='play';}};
