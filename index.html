@@ -109,8 +109,8 @@ function augment(){
 function strike(f,mult=1,noExplosion=false){
  if(f.hp<=0)return;
  f.hit=dashId;f.hp-=U.atk*(mult||1)*(U.damageMult||1);stop=.045;
- if(f.hp>0){if(f.type==3){if(sel!==2)P.en=Math.min(U.max,P.en+.25);score+=20}boom(f.x,f.y,'#eafffd',10,.6);sfx(300,200,.1,'square');return}
- combo++;comboT=2.2;if(sel!==2&&!P.dash&&P.swing<=0&&!(P.sw>0))P.en=Math.min(U.max,P.en+U.refund);killXP++;if(Math.random()<.14)hearts.push({x:f.x,y:f.y,age:0});score+=Math.round((f.type+1)*10*Math.min(combo,20)*mult);
+ if(f.hp>0){if(f.type==3){score+=20}boom(f.x,f.y,'#eafffd',10,.6);sfx(300,200,.1,'square');return}
+ combo++;comboT=2.2;killXP++;if(Math.random()<.14)hearts.push({x:f.x,y:f.y,age:0});score+=Math.round((f.type+1)*10*Math.min(combo,20)*mult);
  boom(f.x,f.y,['#ff3d81','#ffd23f','#b06bff','#ff5a36'][f.type],28);
  if(sel===2&&U.drillBoom>0&&!noExplosion){const radius=45+U.drillBoom*15;boom(f.x,f.y,'#ff9b3d',18,.65);for(const e of foes)if(e!==f&&e.hp>0&&e.warn<=0&&Math.hypot(e.x-f.x,e.y-f.y)<radius+e.r)strike(e,.5,true)}
  if(f.type==3){score+=1000*bossN;bossN++;P.hp++;P.maxHp++;bossAt=time+60;nextAug=time;flash=.8;boom(f.x,f.y,'#ffd23f',90,1.8)}sfx(250+Math.min(combo,16)*60,60,.18,'square');
