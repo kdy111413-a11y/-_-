@@ -61,7 +61,7 @@ function sfx(f,to,len,type='sawtooth',vol=.1){
  o.connect(v).connect(ac.destination);o.start(t);o.stop(t+len)}catch(e){}
 }
 function start(){
- P={x:200,y:H/2,tx:200,ty:H/2,dash:false,safe:0,hp:50,maxHp:50,next:null,en:3,cd:0,swing:0,stun:0,side:1,a:0,charge:-1,px:200,py:0,ux:0,uy:-1};
+ P={x:200,y:H/2,tx:200,ty:H/2,dash:false,safe:0,hp:20,maxHp:20,next:null,en:3,cd:0,swing:0,stun:0,side:1,a:0,charge:-1,px:200,py:0,ux:0,uy:-1};
  cam={x:P.x-W/2,y:P.y-H/2};U={max:3,regen:1,wide:0,refund:.2,shock:0,R:0,twin:0,dist:0,drillBounces:0,boom:0,damageMult:1,drillBoom:0,hairSlow:0,moveSpeed:1,atk:sel===1?8:sel===2?7:10,lv:{}};killXP=0;augmentLevel=0;xpNeed=8;refundStep=0;
  if(!sel){U.max=P.en=4;U.wide=6;U.regen=1.15}
  bossAt=45;bossN=1;
@@ -79,7 +79,7 @@ function go(ux,uy,len){
  P.dash=true;P.kills=0;dashId++;cuts.push({x:P.x,y:P.y,x2:P.x,y2:P.y,l:1,live:dashId});sfx(900,180,.12,'sawtooth',.06);
 }
 function blast(R,c,slow=false){
- dashId++;rings.push({x:P.x,y:P.y,r:R*.4,l:1,c});shake=Math.max(shake,6);
+ dashId++;rings.push({x:P.x,y:P.y,r:R*.4,l:1,c});
  for(const f of foes)if(f.warn<=0&&f.hp>0&&Math.hypot(f.x-P.x,f.y-P.y)<f.r+R){if(slow&&sel===1&&U.hairSlow>0)f.slow=Math.max(f.slow||0,2.5);strike(f);}
  shots=shots.filter(s=>Math.hypot(s.x-P.x,s.y-P.y)>R);
 }
@@ -108,13 +108,13 @@ function augment(){
 }
 function strike(f,mult=1,noExplosion=false){
  if(f.hp<=0)return;
- f.hit=dashId;f.hp-=U.atk*(mult||1)*(U.damageMult||1);stop=.045;shake=Math.max(shake,7);
+ f.hit=dashId;f.hp-=U.atk*(mult||1)*(U.damageMult||1);stop=.045;
  if(f.hp>0){if(f.type==3){P.en=Math.min(U.max,P.en+.25);score+=20}boom(f.x,f.y,'#eafffd',10,.6);sfx(300,200,.1,'square');return}
  combo++;comboT=2.2;P.en=Math.min(U.max,P.en+U.refund);killXP++;if(Math.random()<.14)hearts.push({x:f.x,y:f.y,age:0});score+=Math.round((f.type+1)*10*Math.min(combo,20)*mult);
  boom(f.x,f.y,['#ff3d81','#ffd23f','#b06bff','#ff5a36'][f.type],28);
  if(sel===2&&U.drillBoom>0&&!noExplosion){const radius=45+U.drillBoom*15;boom(f.x,f.y,'#ff9b3d',18,.65);for(const e of foes)if(e!==f&&e.hp>0&&e.warn<=0&&Math.hypot(e.x-f.x,e.y-f.y)<radius+e.r)strike(e,.5,true)}
- if(f.type==3){score+=1000*bossN;bossN++;P.hp++;P.maxHp++;bossAt=time+60;nextAug=time;flash=.8;shake=22;boom(f.x,f.y,'#ffd23f',90,1.8)}sfx(250+Math.min(combo,16)*60,60,.18,'square');
- if(combo%10==0){fever=5;flash=.6;shake=16;boom(P.x,P.y,'#21e6d8',60,1.6);sfx(100,1200,.5)}
+ if(f.type==3){score+=1000*bossN;bossN++;P.hp++;P.maxHp++;bossAt=time+60;nextAug=time;flash=.8;boom(f.x,f.y,'#ffd23f',90,1.8)}sfx(250+Math.min(combo,16)*60,60,.18,'square');
+ if(combo%10==0){fever=5;flash=.6;boom(P.x,P.y,'#21e6d8',60,1.6);sfx(100,1200,.5)}
 }
 function boom(x,y,c,n,pow=1){
  for(let i=0;i<n;i++){const a=rnd(0,TAU),s=rnd(80,520)*pow;fx.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,l:1,c})}
@@ -160,7 +160,7 @@ function update(dt){
   const ox=P.x,oy=P.y;let tx=P.tx,ty=P.ty;const step=2000*dt*U.moveSpeed;
   if(sel===2){while(P.drillTarget&&P.drillTarget.hp<=0)P.drillTarget=P.drillQueue.shift()||null;if(P.drillTarget){tx=P.drillTarget.x;ty=P.drillTarget.y;}else if(P.drillDestination){tx=P.drillDestination[0];ty=P.drillDestination[1];}}
   const dx=tx-ox,dy=ty-oy,d=Math.hypot(dx,dy);
-  if(d<=step){P.x=tx;P.y=ty;if(sel===2&&P.drillTarget){const target=P.drillTarget;P.drillTarget=null;if(target.hp>0){P.drillHits.push(target);strike(target);sfx(720,260,.12,'triangle');}P.drillTarget=P.drillQueue.shift()||null;}}else{P.x+=dx/d*step;P.y+=dy/d*step}
+  if(sel===2){const desired=Math.atan2(dy,dx),heading=Math.atan2(P.uy,P.ux);let turn=Math.atan2(Math.sin(desired-heading),Math.cos(desired-heading));const maxTurn=Math.min(Math.PI/4,Math.PI*2*dt);turn=clamp(turn,-maxTurn,maxTurn);const angle=heading+turn;P.ux=Math.cos(angle);P.uy=Math.sin(angle);if(d<=step&&Math.abs(Math.atan2(Math.sin(desired-angle),Math.cos(desired-angle)))<Math.PI/3){P.x=tx;P.y=ty;if(P.drillTarget){const target=P.drillTarget;P.drillTarget=null;if(target.hp>0){P.drillHits.push(target);strike(target);sfx(720,260,.12,'triangle');}P.drillTarget=P.drillQueue.shift()||null;}}else{P.x+=P.ux*Math.min(step,d);P.y+=P.uy*Math.min(step,d);}}else if(d<=step){P.x=tx;P.y=ty;}else{P.x+=dx/d*step;P.y+=dy/d*step;}
   ghosts.push({x:ox,y:oy,l:1,char:sel});
   if(sel===2){cuts.push({x:ox,y:oy,x2:P.x,y2:P.y,l:1,live:0,tetoTrail:1});}else{const c=cuts[cuts.length-1];c.x2=P.x;c.y2=P.y;}
   const wide=14+U.wide+(fever>0?18:0);
