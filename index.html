@@ -71,8 +71,8 @@ function start(){
 function dash(x,y,autoTeto=false,finalDestination=null){
  if(P.dash){P.next=[x,y];return}
  const dx=x-P.x,dy=y-P.y,d=Math.hypot(dx,dy);if(d<8)return;
- if(P.en<1){sfx(120,80,.08,'square',.08);return}
- P.en--;const dashLen=sel?clamp(d,110,[0,200,240][sel]+U.dist+(fever>0?80:0)):Math.max(d,110);const endX=P.x+dx/d*dashLen,endY=P.y+dy/d*dashLen;if(sel===2){P.drillHits=[];P.drillMax=3+U.drillBounces;P.drillTarget=null;P.drillRecoil=null;P.drillBossExit=null;if(autoTeto){P.drillTarget=foes.filter(f=>f.hp>0&&f.warn<=0).sort((a,b)=>Math.hypot(a.x-P.x,a.y-P.y)-Math.hypot(b.x-P.x,b.y-P.y))[0]||null;}}go(dx/d,dy/d,dashLen);if(sel===2){P.drillDestination=finalDestination?[finalDestination[0],finalDestination[1]]:[P.tx,P.ty];P.tx=P.drillDestination[0];P.ty=P.drillDestination[1];}
+ const consumesAttack=!(sel===2&&!autoTeto);if(consumesAttack&&P.en<1){sfx(120,80,.08,'square',.08);return}
+ if(consumesAttack)P.en--;const dashLen=sel?clamp(d,110,[0,200,240][sel]+U.dist+(fever>0?80:0)):Math.max(d,110);const endX=P.x+dx/d*dashLen,endY=P.y+dy/d*dashLen;if(sel===2){P.drillHits=[];P.drillMax=3+U.drillBounces;P.drillTarget=null;P.drillRecoil=null;P.drillBossExit=null;if(autoTeto){P.drillTarget=foes.filter(f=>f.hp>0&&f.warn<=0).sort((a,b)=>Math.hypot(a.x-P.x,a.y-P.y)-Math.hypot(b.x-P.x,b.y-P.y))[0]||null;}}go(dx/d,dy/d,dashLen);if(sel===2){P.drillDestination=finalDestination?[finalDestination[0],finalDestination[1]]:[P.tx,P.ty];P.tx=P.drillDestination[0];P.ty=P.drillDestination[1];}
 }
 function go(ux,uy,len){
  P.ux=ux;P.uy=uy;P.tx=P.x+ux*len;P.ty=P.y+uy*len;
