@@ -54,14 +54,16 @@ try{best=+localStorage.getItem('flashBest')||0}catch(e){}
 
 const rnd=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function backroomWalls(){
- const size=760, x0=Math.floor((cam.x-900)/size),x1=Math.floor((cam.x+W+900)/size),y0=Math.floor((cam.y-900)/size),y1=Math.floor((cam.y+H+900)/size),out=[];
+ const size=560,x0=Math.floor((cam.x-1050)/size),x1=Math.floor((cam.x+W+1050)/size),y0=Math.floor((cam.y-1050)/size),y1=Math.floor((cam.y+H+1050)/size),out=[];
  for(let gy=y0;gy<=y1;gy++)for(let gx=x0;gx<=x1;gx++){
-  if(gx===0&&gy===0)continue;const ox=gx*size,oy=gy*size,seed=Math.abs(Math.sin(gx*127.1+gy*311.7)*43758.5453),v=seed-Math.floor(seed);
-  const gap=125+v*85,mid=300+(v-.5)*90;
-  out.push({x:ox+120,y:oy+mid,w:470,h:20});
-  out.push({x:ox+mid+gap,y:oy+120,w:20,h:470});
-  if(v>.28)out.push({x:ox+500,y:oy+520,w:180,h:20});
-  if(v<.72)out.push({x:ox+80,y:oy+620,w:260,h:20});
+  const ox=gx*size,oy=gy*size,seed=Math.abs(Math.sin(gx*127.1+gy*311.7)*43758.5453),v=seed-Math.floor(seed);
+  if(Math.hypot(ox+280,oy+280)<240)continue;
+  const gap=95+v*55,mid=205+(v-.5)*70;
+  out.push({x:ox+65,y:oy+mid,w:350,h:20});
+  out.push({x:ox+mid+gap,y:oy+65,w:20,h:350});
+  if(v>.18)out.push({x:ox+350,y:oy+365,w:150,h:20});
+  if(v<.82)out.push({x:ox+55,y:oy+465,w:205,h:20});
+  if(v>.48)out.push({x:ox+390,y:oy+115,w:115,h:20});
  }
  return out;
 }
@@ -70,6 +72,34 @@ function circleHitsWall(x,y,r,wall){
  return (x-px)*(x-px)+(y-py)*(y-py)<r*r;
 }
 function backroomBlocked(x,y,r=12){return mapMode==='backrooms'&&backroomWalls().some(w=>circleHitsWall(x,y,r,w))}
+function backroomNextStep(f){
+ const cell=40,sx=Math.floor(f.x/cell),sy=Math.floor(f.y/cell),tx=Math.floor(P.x/cell),ty=Math.floor(P.y/cell);
+ if(!f.brPath||f.brPathT<=0||f.brTargetX!==tx||f.brTargetY!==ty){
+  f.brPathT=.38;f.brTargetX=tx;f.brTargetY=ty;
+  const minX=Math.min(sx,tx)-9,minY=Math.min(sy,ty)-9,maxX=Math.max(sx,tx)+9,maxY=Math.max(sy,ty)+9,w=maxX-minX+1,h=maxY-minY+1;
+  if(w>58||h>58){f.brPath=null;return null}
+  const total=w*h,start=(sy-minY)*w+(sx-minX),goal=(ty-minY)*w+(tx-minX),prev=new Int32Array(total);prev.fill(-2);
+  const queue=new Int32Array(total);let head=0,tail=0;queue[tail++]=start;prev[start]=-1;
+  const dirs=[[1,0],[-1,0],[0,1],[0,-1]];
+  while(head<tail&&prev[goal]===-2){
+   const at=queue[head++],cx=at%w,cy=(at/w)|0;
+   for(const [dx,dy] of dirs){
+    const nx=cx+dx,ny=cy+dy;if(nx<0||ny<0||nx>=w||ny>=h)continue;
+    const ni=ny*w+nx;if(prev[ni]!==-2)continue;
+    const wx=(minX+nx+.5)*cell,wy=(minY+ny+.5)*cell;
+    if(ni!==goal&&backroomBlocked(wx,wy,Math.max(8,f.r*.72)))continue;
+    prev[ni]=at;queue[tail++]=ni;
+   }
+  }
+  if(prev[goal]===-2){f.brPath=null;return null}
+  const rev=[];let at=goal;while(at!==start&&at>=0){rev.push(at);at=prev[at]}
+  rev.reverse();f.brPath=rev.map(i=>({x:(minX+i%w+.5)*cell,y:(minY+((i/w)|0)+.5)*cell}));f.brPathI=0;
+ }
+ f.brPathT-=1/60;
+ if(!f.brPath||!f.brPath.length)return null;
+ while(f.brPathI<f.brPath.length-1&&Math.hypot(f.brPath[f.brPathI].x-f.x,f.brPath[f.brPathI].y-f.y)<18)f.brPathI++;
+ return f.brPath[f.brPathI]||null;
+}
 function drawBackroomWalls(){
  const walls=backroomWalls();
  for(const w of walls){
@@ -249,7 +279,18 @@ function update(dt){
   const dx=P.x-f.x,dy=P.y-f.y,d=Math.hypot(dx,dy)||1,v=[75+Math.min(70,time),25,45,d>420?220:34][f.type];
   
   f.slow=Math.max(0,(f.slow||0)-dt);const slowFactor=f.slow>0?1-Math.min(.75,U.hairSlow*.15):1;
-  const fx=f.x+dx/d*v*slowFactor*dt,fy=f.y+dy/d*v*dt;if(!backroomBlocked(fx,fy,f.r)){f.x=fx;f.y=fy}else if(!backroomBlocked(fx,f.y,f.r))f.x=fx;else if(!backroomBlocked(f.x,fy,f.r))f.y=fy;f.rot+=dt*(f.type==3?1:4);
+  let mx=dx/d,my=dy/d;
+  if(mapMode==='backrooms'){
+   f.brPathT=(f.brPathT||0)-dt;
+   const waypoint=backroomNextStep(f);
+   if(waypoint){const px=waypoint.x-f.x,py=waypoint.y-f.y,pd=Math.hypot(px,py)||1;mx=px/pd;my=py/pd;}
+  }
+  const fx=f.x+mx*v*slowFactor*dt,fy=f.y+my*v*dt;
+  if(!backroomBlocked(fx,fy,f.r)){f.x=fx;f.y=fy}
+  else if(!backroomBlocked(fx,f.y,f.r)){f.x=fx;f.brPathT=0}
+  else if(!backroomBlocked(f.x,fy,f.r)){f.y=fy;f.brPathT=0}
+  else if(mapMode==='backrooms')f.brPathT=0;
+  f.rot+=dt*(f.type==3?1:4);
   if(f.type==3&&(f.cd-=dt)<0){
    f.cd=2.4;f.n++;const aim=Math.atan2(dy,dx);
    for(let i=0;i<(f.n%2?10+bossN:3);i++){const a=f.n%2?i*TAU/(10+bossN):aim+(i-1)*.25,sp=f.n%2?150:220,tier=Math.min(10,Math.floor(time/60));shots.push({x:f.x,y:f.y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,damage:Math.round((f.n%2?5:4)*Math.pow(1.08,tier))})}
