@@ -73,12 +73,12 @@ function circleHitsWall(x,y,r,wall){
 }
 function backroomBlocked(x,y,r=12,walls=null){return mapMode==='backrooms'&&(walls||backroomWalls()).some(w=>circleHitsWall(x,y,r,w))}
 function backroomResolve(x,y,r,walls){
- for(let pass=0;pass<5;pass++){
+ for(let pass=0;pass<10;pass++){
   let changed=false;
   for(const w of walls){
    if(!circleHitsWall(x,y,r,w))continue;
    const px=clamp(x,w.x,w.x+w.w),py=clamp(y,w.y,w.y+w.h),dx=x-px,dy=y-py,d=Math.hypot(dx,dy);
-   if(d>0.001){const push=r-d+.8;x+=dx/d*push;y+=dy/d*push;}
+   if(d>0.001){const push=r-d+1.2;x+=dx/d*push;y+=dy/d*push;}
    else{
     const choices=[{d:Math.abs(x-w.x),x:w.x-r-.8,y},{d:Math.abs(w.x+w.w-x),x:w.x+w.w+r+.8,y},{d:Math.abs(y-w.y),x,y:w.y-r-.8},{d:Math.abs(w.y+w.h-y),x,y:w.y+w.h+r+.8}].sort((a,b)=>a.d-b.d);
     x=choices[0].x;y=choices[0].y;
@@ -302,11 +302,19 @@ function update(dt){
    while(P.brPlayerPathI<P.brPlayerPath.length-1&&Math.hypot(P.brPlayerPath[P.brPlayerPathI].x-ox,P.brPlayerPath[P.brPlayerPathI].y-oy)<14)P.brPlayerPathI++;
    const wp=P.brPlayerPath[P.brPlayerPathI],wx=wp.x-ox,wy=wp.y-oy,wd=Math.hypot(wx,wy)||1;mx=wx/wd;my=wy/wd;
   }
-  const moveLen=Math.min(d,step),moved=backroomMove(ox,oy,mx*moveLen,my*moveLen,12);
+  const moveLen=Math.min(d,step);
+  let moved;
+  if(mapMode==='backrooms'&&P.brPlayerPath&&P.brPlayerPath.length){
+   moved=backroomMove(ox,oy,mx*moveLen,my*moveLen,12);
+  }else if(mapMode==='backrooms'){
+   const walls=backroomWalls(),nx=ox+mx*moveLen,ny=oy+my*moveLen;
+   moved=backroomBlocked(nx,ny,12,walls)?{x:ox,y:oy,blocked:true}:backroomMove(ox,oy,mx*moveLen,my*moveLen,12,walls);
+  }else moved=backroomMove(ox,oy,mx*moveLen,my*moveLen,12);
   P.x=moved.x;P.y=moved.y;
   if(mapMode==='backrooms'&&moved.blocked){
-   const remain=Math.hypot(P.tx-P.x,P.ty-P.y);
-   if(remain>8){const toX=P.tx-P.x,toY=P.ty-P.y,toD=Math.hypot(toX,toY)||1;P.tx=P.x+toX/toD*Math.max(0,remain);P.ty=P.y+toY/toD*Math.max(0,remain);}
+   P.dash=false;P.brPlayerPath=null;P.brPlayerPathI=0;
+   if(sel===2){P.tetoPhase=null;P.tetoTarget=null;P.drillDestination=null;}
+   cuts.forEach(c=>c.live=0);
   }
   ghosts.push({x:ox,y:oy,l:1,char:sel});
   if(sel===2){cuts.push({x:ox,y:oy,x2:P.x,y2:P.y,l:1,live:0,tetoTrail:1});}else{const c=cuts[cuts.length-1];c.x2=P.x;c.y2=P.y;}
