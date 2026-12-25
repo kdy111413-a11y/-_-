@@ -74,36 +74,35 @@ function backroomWalls(){
   let inext=0,inextp=21;
   const rand=()=>{if(++inext>=56)inext=1;if(++inextp>=56)inextp=1;let n=seedArray[inext]-seedArray[inextp];if(n===MBIG)n--;if(n<0)n+=MBIG;seedArray[inext]=n;return n/MBIG;};
   const ox=gx*size,oy=gy*size,walls=[];
-  const gridWidth=2,gridHeight=2,cellSpacing=410,wallThickness=14,branchChance=.52;
+  const gridWidth=2,gridHeight=2,cellSpacing=410,wallThickness=14;
   const offsetX=(gridWidth-1)*cellSpacing*.5,offsetY=(gridHeight-1)*cellSpacing*.5;
   const add=(x,y,w,h)=>walls.push({x,y,w,h});
+  // 각 교차점마다 하나의 연결된 방 벽 모양을 선택한다.
+  // ㅗ / ㅏ / ㅡ / ㅓ / ㅜ / 십자 형태로, 모든 팔은 중앙에서 끊김 없이 연결된다.
+  const motifs=[
+   [[-1,0],[1,0],[0,-1]],  // ㅗ
+   [[0,-1],[0,1],[1,0]],   // ㅏ
+   [[-1,0],[1,0]],         // ㅡ
+   [[0,-1],[0,1],[-1,0]],  // ㅓ
+   [[-1,0],[1,0],[0,1]],   // ㅜ
+   [[0,-1],[0,1],[-1,0],[1,0]] // 십자
+  ];
   for(let x=0;x<gridWidth;x++)for(let y=0;y<gridHeight;y++){
    const nx=x*cellSpacing-offsetX,ny=y*cellSpacing-offsetY;
-   // 시작 청크는 맵 중앙과 실제 플레이어 스폰 주변을 비운다.
+   // 시작 지점과 스폰 주변은 안전하게 비운다.
    if(gx===0&&gy===0&&(
       Math.hypot(nx,ny)<35 ||
       Math.hypot(ox+nx-200,oy+ny-280)<42
    ))continue;
-   // 한 지점에서 최대 두 방향만 뻗고, 반드시 ㄱ자 형태로 만든다.
-   // 반대 방향으로 길게 이어지는 벽과 사방을 둘러싸는 배치를 방지한다.
-   const dirs=[[0,-1],[0,1],[-1,0],[1,0]].filter(()=>rand()<branchChance);
-   let chosen=[];
-   if(dirs.length){
-    const first=dirs[Math.floor(rand()*dirs.length)];
-    chosen=[first];
-    const perpendicular=dirs.filter(d=>d[0]*first[0]+d[1]*first[1]===0);
-    if(perpendicular.length&&rand()<.55)chosen.push(perpendicular[Math.floor(rand()*perpendicular.length)]);
-   }
-   if(!chosen.length)continue;
    const cx=ox+nx,cy=oy+ny;
-   add(cx-wallThickness/2,cy-wallThickness/2,wallThickness,wallThickness);
-   for(const [dx,dy] of chosen){
-    // 길이와 끝점을 조금씩 흔들어 인접 벽이 자연스럽게 이어지거나 좁은 틈을 남기게 한다.
-    const armLength=165+rand()*45;
-    if(dx<0)add(cx-armLength,cy-wallThickness/2,armLength,wallThickness);
-    if(dx>0)add(cx,cy-wallThickness/2,armLength,wallThickness);
-    if(dy<0)add(cx-wallThickness/2,cy-armLength,wallThickness,armLength);
-    if(dy>0)add(cx-wallThickness/2,cy,wallThickness,armLength);
+   const motif=motifs[Math.floor(rand()*motifs.length)];
+   // 모양마다 길이를 조금씩 달리해 반복적인 격자처럼 보이지 않게 한다.
+   const armLength=155+rand()*30;
+   for(const [dx,dy] of motif){
+    if(dx<0)add(cx-armLength,cy-wallThickness/2,armLength+wallThickness/2,wallThickness);
+    if(dx>0)add(cx-wallThickness/2,cy-wallThickness/2,armLength+wallThickness/2,wallThickness);
+    if(dy<0)add(cx-wallThickness/2,cy-armLength,wallThickness,armLength+wallThickness/2);
+    if(dy>0)add(cx-wallThickness/2,cy-wallThickness/2,wallThickness,armLength+wallThickness/2);
    }
   }
   const tileData={walls,last:time};brTileCache.set(key,tileData);return walls;
