@@ -161,7 +161,7 @@ function update(dt){
  if(P.dash){
   const ox=P.x,oy=P.y;let tx=P.tx,ty=P.ty;const step=2000*dt*U.moveSpeed;
   if(sel===2)P.safe=Math.max(P.safe,.08);
-  if(sel===2&&P.tetoPhase==='attack'){const target=foes.find(f=>f.id===P.tetoTarget&&f.hp>0&&f.warn<=0);if(target){P.tx=target.x;P.ty=target.y;}else{const next=P.tetoHit.length<3+U.drillBounces?(foes.filter(f=>f.hp>0&&f.warn<=0&&!P.tetoHit.includes(f.id)&&Math.hypot(f.x-P.x,f.y-P.y)<=Math.min(TETO_BOUNCE_RANGE,P.tetoFirstDistance||0)).sort((a,b)=>Math.hypot(a.x-P.x,a.y-P.y)-Math.hypot(b.x-P.x,b.y-P.y))[0]||foes.find(f=>f.id===P.tetoLastTarget&&f.hp>0&&f.warn<=0)):null;if(next){P.tetoTarget=next.id;P.tx=next.x;P.ty=next.y;}else{P.tetoPhase='return';P.tetoTarget=null;P.tx=P.drillDestination[0];P.ty=P.drillDestination[1];}}}
+  if(sel===2&&P.tetoPhase==='attack'){const target=foes.find(f=>f.id===P.tetoTarget&&f.hp>0&&f.warn<=0);if(target){P.tx=target.x;P.ty=target.y;}else{const next=P.tetoHit.length<3+U.drillBounces?(foes.filter(f=>f.hp>0&&f.warn<=0&&!P.tetoHit.includes(f.id)&&true).sort((a,b)=>Math.hypot(a.x-P.x,a.y-P.y)-Math.hypot(b.x-P.x,b.y-P.y))[0]||foes.find(f=>f.id===P.tetoLastTarget&&f.hp>0&&f.warn<=0)):null;if(next){P.tetoTarget=next.id;P.tx=next.x;P.ty=next.y;}else{P.tetoPhase='return';P.tetoTarget=null;P.tx=P.drillDestination[0];P.ty=P.drillDestination[1];}}}
   const dx=P.tx-ox,dy=P.ty-oy,d=Math.hypot(dx,dy);
   if(d<=step){P.x=P.tx;P.y=P.ty;}else{P.x+=dx/d*step;P.y+=dy/d*step;}
   ghosts.push({x:ox,y:oy,l:1,char:sel});
@@ -179,7 +179,7 @@ function update(dt){
     }else if(P.tetoPhase==='attack'){
      const target=foes.find(f=>f.id===P.tetoTarget&&f.hp>0&&f.warn<=0);
      if(target){strike(target);P.tetoHit.push(target.id);P.tetoLastTarget=target.id;boom(target.x,target.y,'#ff3d81',12,.7);}
-     const next=P.tetoHit.length<3+U.drillBounces?(foes.filter(f=>f.hp>0&&f.warn<=0&&!P.tetoHit.includes(f.id)&&Math.hypot(f.x-P.x,f.y-P.y)<=Math.min(TETO_BOUNCE_RANGE,P.tetoFirstDistance||0)).sort((a,b)=>Math.hypot(a.x-P.x,a.y-P.y)-Math.hypot(b.x-P.x,b.y-P.y))[0]||foes.find(f=>f.id===P.tetoLastTarget&&f.hp>0&&f.warn<=0)):null;
+     const next=P.tetoHit.length<3+U.drillBounces?(foes.filter(f=>f.hp>0&&f.warn<=0&&!P.tetoHit.includes(f.id)&&true).sort((a,b)=>Math.hypot(a.x-P.x,a.y-P.y)-Math.hypot(b.x-P.x,b.y-P.y))[0]||foes.find(f=>f.id===P.tetoLastTarget&&f.hp>0&&f.warn<=0)):null;
      if(next){P.tetoTarget=next.id;P.tx=next.x;P.ty=next.y;sfx(580,950,.09,'triangle');}
      else{P.tetoPhase='return';P.tetoTarget=null;P.tx=P.drillDestination[0];P.ty=P.drillDestination[1];}
     }else{P.dash=false;P.tetoPhase=null;P.tetoTarget=null;P.drillDestination=null;sfx(720,260,.18,'triangle',.14);}
@@ -199,10 +199,10 @@ function update(dt){
   f.x+=dx/d*v*slowFactor*dt;f.y+=dy/d*v*dt;f.rot+=dt*(f.type==3?1:4);
   if(f.type==3&&(f.cd-=dt)<0){
    f.cd=2.4;f.n++;const aim=Math.atan2(dy,dx);
-   for(let i=0;i<(f.n%2?10+bossN:3);i++){const a=f.n%2?i*TAU/(10+bossN):aim+(i-1)*.25,sp=f.n%2?150:220;shots.push({x:f.x,y:f.y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,damage:f.n%2?4:3})}
+   for(let i=0;i<(f.n%2?10+bossN:3);i++){const a=f.n%2?i*TAU/(10+bossN):aim+(i-1)*.25,sp=f.n%2?150:220;shots.push({x:f.x,y:f.y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,damage:f.n%2?5:4})}
   }
-  if(f.type==1&&(f.cd-=dt)<0){f.cd=2;shots.push({x:f.x,y:f.y,vx:dx/d*250,vy:dy/d*250,damage:3})}
-  if(!P.dash&&d<f.r+7)hurt(f.type==3?7:f.type==2?4:3);
+  if(f.type==1&&(f.cd-=dt)<0){f.cd=2;shots.push({x:f.x,y:f.y,vx:dx/d*250,vy:dy/d*250,damage:4})}
+  if(!P.dash&&d<f.r+7)hurt(f.type==3?9:f.type==2?5:4);
  }
  for(const s of shots){
   s.x+=s.vx*dt;s.y+=s.vy*dt;
