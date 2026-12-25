@@ -62,31 +62,19 @@ function backroomWalls(){
  const out=[];
  const tile=(gx,gy)=>{
   const key=gx+','+gy;let data=brTileCache.get(key);if(data){data.last=time;return data.walls;}
-  let seed=Math.abs(Math.sin(gx*127.1+gy*311.7)*43758.5453);const rand=()=>{seed=(seed*9301+49297)%233280;return seed/233280};
+  // Unity InfiniteBackrooms의 청크 시드 방식을 2D 브라우저 맵에 적용.
+  // 10x10 셀, 셀 크기 56px, 벽 생성 확률 25%.
+  let seed=(12345^Math.imul(gx,73856093)^Math.imul(gy,19349663))>>>0;
+  const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
   const ox=gx*size,oy=gy*size,walls=[];
-  // 격자형 미로: 가로·세로 벽에 여러 통로를 뚫어 순환 경로를 유지한다.
-  // 타일 가장자리는 비워 이웃 타일과도 자연스럽게 연결한다.
-  const margin=58,span=size-margin*2,th=15+rand()*4;
-  const horizontalLines=[175+rand()*28,365+rand()*28];
-  const verticalLines=[175+rand()*28,365+rand()*28];
-  for(const yy of horizontalLines){
-   const gap1=105+rand()*42,gap2=335+rand()*48,gapW=76+rand()*24;
-   const parts=[[margin,gap1],[gap1+gapW,gap2],[gap2+gapW,size-margin]];
-   for(const [left,right] of parts)if(right-left>32)walls.push({x:ox+left,y:oy+yy,w:right-left,h:th});
-  }
-  for(const xx of verticalLines){
-   const gap1=105+rand()*42,gap2=335+rand()*48,gapW=76+rand()*24;
-   const parts=[[margin,gap1],[gap1+gapW,gap2],[gap2+gapW,size-margin]];
-   for(const [top,bottom] of parts)if(bottom-top>32)walls.push({x:ox+xx,y:oy+top,w:th,h:bottom-top});
-  }
-  // 미로의 흐름을 자연스럽게 보이도록 짧은 보조벽을 드물게 추가하되,
-  // 통로 폭과 연결 통로는 침범하지 않는다.
-  if(rand()>.58){
-   const horizontal=rand()>.5,len=55+rand()*65;
-   const x=75+rand()*330,y=75+rand()*330;
-   const extra=horizontal?{x:ox+x,y:oy+y,w:len,h:th}:{x:ox+x,y:oy+y,w:th,h:len};
-   const clear=walls.every(w=>extra.x+extra.w+48<w.x||w.x+w.w+48<extra.x||extra.y+extra.h+48<w.y||w.y+w.h+48<extra.y);
-   if(clear)walls.push(extra);
+  const cells=10,cellSize=size/cells,wallChance=.25,wallSize=42;
+  for(let x=0;x<cells;x++)for(let y=0;y<cells;y++){
+   // 시작 지점 주변은 안전하게 비워둔다.
+   if(gx===0&&gy===0&&x>=2&&x<=4&&y>=4&&y<=7)continue;
+   if(rand()<wallChance){
+    const jitterX=(rand()-.5)*5,jitterY=(rand()-.5)*5;
+    walls.push({x:ox+x*cellSize+(cellSize-wallSize)/2+jitterX,y:oy+y*cellSize+(cellSize-wallSize)/2+jitterY,w:wallSize,h:wallSize});
+   }
   }
   const tileData={walls,last:time};brTileCache.set(key,tileData);return walls;
  };
