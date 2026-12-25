@@ -621,6 +621,20 @@ function draw(t){
   g.save();g.setTransform(S,0,0,S,0,0);g.globalCompositeOperation='source-over';
   g.fillStyle='rgba(18,14,8,0.16)';g.fillRect(0,0,W,H);g.restore();
  }
+ // 보스방이 생성되면 화면 가장자리 화살표가 방 중심 방향을 계속 가리킨다.
+ if(mapMode==='backrooms'&&state==='play'&&bossRoom&&!bossRoom.cleared){
+  const tx=bossRoom.x+bossRoom.w/2-cam.x,ty=bossRoom.y+bossRoom.h/2-cam.y;
+  const dx=tx-W/2,dy=ty-H/2,ang=Math.atan2(dy,dx);
+  const edgeX=Math.max(28,W/2-38),edgeY=Math.max(28,H/2-62);
+  const scale=Math.min(edgeX/Math.max(1,Math.abs(dx)),edgeY/Math.max(1,Math.abs(dy)));
+  const ax=W/2+dx*scale,ay=H/2+dy*scale;
+  g.save();g.setTransform(S,0,0,S,0,0);g.translate(ax,ay);g.rotate(ang);
+  g.globalCompositeOperation='source-over';g.fillStyle='#ffe36b';g.strokeStyle='#382b12';g.lineWidth=3;
+  g.shadowColor='#1c160b';g.shadowBlur=8;
+  g.beginPath();g.moveTo(19,0);g.lineTo(-12,-13);g.lineTo(-7,0);g.lineTo(-12,13);g.closePath();g.fill();g.stroke();
+  g.shadowBlur=0;g.rotate(-ang);g.font="bold 14px 'Black Han Sans'";g.textAlign='center';g.textBaseline='middle';g.fillStyle='#fff2a6';g.fillText('보스방',0,25);
+  g.restore();
+ }
  if(state!='menu'){
   g.textAlign='left';text(score,16,40,30,'#eafffd');
   g.textAlign='center';text(`${Math.floor(time/60)}:${String(Math.floor(time%60)).padStart(2,'0')}`,W/2,34,24,'#eafffd');text(`경험치 ${killXP}/${xpNeed}`,W/2,57,15,'#eafffd');g.fillStyle='#ffffff40';g.fillRect(W/2-105,64,210,13);g.fillStyle='#21e6d8';g.fillRect(W/2-105,64,210*clamp(killXP/xpNeed,0,1),13);g.strokeStyle='#eafffd';g.lineWidth=2;g.strokeRect(W/2-105,64,210,13);text(`Lv.${augmentLevel}`,W/2+145,75,13,'#eafffd');
