@@ -58,6 +58,7 @@ function backroomWalls(){
  for(let gy=y0;gy<=y1;gy++)for(let gx=x0;gx<=x1;gx++){
   const ox=gx*size,oy=gy*size,seed=Math.abs(Math.sin(gx*127.1+gy*311.7)*43758.5453),v=seed-Math.floor(seed);
   if(Math.hypot(ox+280,oy+280)<240)continue;
+  if(bossGate&&Math.hypot(ox+280-bossGate.x,oy+280-bossGate.y)<390)continue;
   const gap=95+v*55,mid=205+(v-.5)*70;
   out.push({x:ox+65,y:oy+mid,w:350,h:20});
   out.push({x:ox+mid+gap,y:oy+65,w:20,h:350});
@@ -281,7 +282,7 @@ function update(dt){
  for(const h of hearts){h.age+=dt;const d=Math.hypot(P.x-h.x,P.y-h.y);if(d<25){P.hp=Math.min(P.maxHp,P.hp+10);h.gone=true;boom(h.x,h.y,'#ff5d8f',12,.5)}}hearts=hearts.filter(h=>!h.gone&&h.age<24);
  time+=dt;P.safe-=dt;P.swing-=dt;fever-=dt;comboT-=dt;if(comboT<=0)combo=0;
  if(bossRewardPending){bossRewardPending=false;augment(true);return;}
- if(time>=nextLevelAt&&!P.dash){augmentLevel++;U.atk*=1.06;P.maxHp+=2;P.hp=Math.min(P.maxHp,P.hp+2);if(augmentLevel%5===0)U.levelRegen*=1.05;levelStartAt=time;nextLevelAt=time+rnd(30,60);augment();return;}
+ 
  if(!P.dash&&P.swing<=0&&!(P.sw>0))P.en=Math.min(U.max,P.en+dt*(fever>0?2.4:sel===2?1.1:sel===1?1.4:1.2)*U.regen*U.levelRegen);
  
  cam.x+=(P.x-W/2-cam.x)*Math.min(1,dt*8);cam.y+=(P.y-H/2-cam.y)*Math.min(1,dt*8);
@@ -311,6 +312,7 @@ function update(dt){
    moved=backroomBlocked(nx,ny,12,walls)?{x:ox,y:oy,blocked:true}:backroomMove(ox,oy,mx*moveLen,my*moveLen,12,walls);
   }else moved=backroomMove(ox,oy,mx*moveLen,my*moveLen,12);
   P.x=moved.x;P.y=moved.y;
+  if(bossRoom?.active){P.x=clamp(P.x,bossRoom.x+42,bossRoom.x+bossRoom.w-42);P.y=clamp(P.y,bossRoom.y+42,bossRoom.y+bossRoom.h-42);}
   if(mapMode==='backrooms'&&moved.blocked){
    P.dash=false;P.brPlayerPath=null;P.brPlayerPathI=0;
    if(sel===2){P.tetoPhase=null;P.tetoTarget=null;P.drillDestination=null;}
