@@ -75,14 +75,29 @@ function backroomWalls(){
   let inext=0,inextp=21;
   const rand=()=>{if(++inext>=56)inext=1;if(++inextp>=56)inextp=1;let n=seedArray[inext]-seedArray[inextp];if(n===MBIG)n--;if(n<0)n+=MBIG;seedArray[inext]=n;return n/MBIG;};
   const ox=gx*size,oy=gy*size,walls=[];
-  const cells=10,cellSize=size/cells,wallChance=.25,wallSize=42;
-  for(let x=0;x<cells;x++)for(let y=0;y<cells;y++){
-   // 원본 코드의 (0,0) 청크 시작 구역 보호. 실제 플레이어 시작점도 별도로 안전하게 유지.
-   if(gx===0&&gy===0&&x<3&&y<3)continue;
-   if(gx===0&&gy===0&&x>=2&&x<=4&&y>=4&&y<=7)continue;
-   if(rand()<wallChance){
-    walls.push({x:ox+x*cellSize+(cellSize-wallSize)/2,y:oy+y*cellSize+(cellSize-wallSize)/2,w:wallSize,h:wallSize});
+  // Unity 코드의 16x16 타일과 청크당 긴 벽 6개를 적용.
+  const cells=16,cellSize=size/cells,wallSize=cellSize*.82;
+  const wallGrid=Array.from({length:cells},()=>Array(cells).fill(false));
+  const wallsPerChunk=6,minWallLength=3,maxWallLength=8;
+  for(let i=0;i<wallsPerChunk;i++){
+   let curX=Math.floor(rand()*cells),curY=Math.floor(rand()*cells);
+   const length=minWallLength+Math.floor(rand()*(maxWallLength-minWallLength+1));
+   let isHorizontal=Math.floor(rand()*2)===0;
+   for(let step=0;step<length;step++){
+    if(curX>=0&&curX<cells&&curY>=0&&curY<cells)wallGrid[curX][curY]=true;
+    if(step===Math.floor(length/2)&&rand()<.3)isHorizontal=!isHorizontal;
+    if(isHorizontal)curX++;else curY++;
    }
+  }
+  // 원본의 시작 청크 4x4 안전 구역.
+  if(gx===0&&gy===0){
+   for(let x=0;x<4;x++)for(let y=0;y<4;y++)wallGrid[x][y]=false;
+   // 기존 게임의 실제 시작 위치 주변도 비워 기존 스폰 안전성을 유지.
+   for(let x=4;x<=7;x++)for(let y=6;y<=12;y++)wallGrid[x][y]=false;
+  }
+  for(let x=0;x<cells;x++)for(let y=0;y<cells;y++){
+   if(!wallGrid[x][y])continue;
+   walls.push({x:ox+x*cellSize+(cellSize-wallSize)/2,y:oy+y*cellSize+(cellSize-wallSize)/2,w:wallSize,h:wallSize});
   }
   const tileData={walls,last:time};brTileCache.set(key,tileData);return walls;
  };
