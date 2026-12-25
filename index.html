@@ -509,7 +509,7 @@ const BR_MOB_DATA=["iVBORw0KGgoAAAANSUhEUgAAAcAAAABQCAMAAAC56lW2AAAAYFBMVEUFBAQn
 const BR_MOBS=BR_MOB_DATA.map(src=>{const im=new Image();im.src='data:image/png;base64,'+src;return im});
 function drawBackroomMob(f,t){
  const im=BR_MOBS[f.type];if(!im||!im.complete||!im.naturalWidth)return false;
- const frame=Math.floor(t*8)%7,sw=96,sh=80;
+ const frame=Math.floor(t*8)%7,sw=64,sh=80;
  const dims=[[43,65],[62,43],[48,48]][f.type]||[48,48];
  const bob=f.type===2?Math.sin(t*5+f.id)*3:Math.sin(t*8+f.id)*1.5;
  g.save();g.globalCompositeOperation='source-over';g.imageSmoothingEnabled=false;
