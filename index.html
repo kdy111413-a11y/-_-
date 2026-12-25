@@ -416,6 +416,10 @@ function update(dt){
    const walls=backroomWalls(),nx=ox+mx*moveLen,ny=oy+my*moveLen;
    moved=backroomBlocked(nx,ny,12,walls)?{x:ox,y:oy,blocked:true}:backroomMove(ox,oy,mx*moveLen,my*moveLen,12,walls);
   }else moved=backroomMove(ox,oy,mx*moveLen,my*moveLen,12);
+  // 복귀 중이 아닌 이동은 최종 위치에서도 벽 충돌을 다시 검사해 관통을 차단한다.
+  if(mapMode==='backrooms'&&!(sel===2&&P.tetoPhase==='return')&&backroomBlocked(moved.x,moved.y,12)){
+   moved={x:ox,y:oy,blocked:true};
+  }
   P.x=moved.x;P.y=moved.y;
   if(bossRoom?.active){P.x=clamp(P.x,bossRoom.x+42,bossRoom.x+bossRoom.w-42);P.y=clamp(P.y,bossRoom.y+42,bossRoom.y+bossRoom.h-42);}
   if(mapMode==='backrooms'&&moved.blocked){
