@@ -476,7 +476,7 @@ function update(dt){
   // 벽 모서리에서 제자리 왕복을 막기 위해 정체 시 경로를 재탐색한다.
   if(mapMode==='backrooms'&&sel!==2&&P.dash){
    const progressed=Math.hypot(P.x-ox,P.y-oy);
-   if(d>18&&progressed<.65)P.stuckT=(P.stuckT||0)+dt;else P.stuckT=0;
+   if(!moved.blocked&&d>18&&progressed<.65)P.stuckT=(P.stuckT||0)+dt;else P.stuckT=0;
    if(P.stuckT>.28){
     P.brPlayerPath=backroomFindPath(P.x,P.y,P.tx,P.ty,10.5);P.brPlayerPathI=0;
     if(!P.brPlayerPath||P.stuckT>.85){P.dash=false;P.brPlayerPath=null;P.brPlayerPathI=0;P.stuckT=0;cuts.forEach(c=>c.live=0);}
@@ -486,14 +486,23 @@ function update(dt){
   if(bossRoom?.active){P.x=clamp(P.x,bossRoom.x+42,bossRoom.x+bossRoom.w-42);P.y=clamp(P.y,bossRoom.y+42,bossRoom.y+bossRoom.h-42);}
   if(mapMode==='backrooms'&&moved.blocked){
    if(sel===2&&P.dash&&P.tetoPhase){
-    // 벽에 막히면 현재 위치에서 목적지까지 경로를 다시 찾아 벽을 따라 우회한다.
+    // 테토는 기존처럼 벽을 따라 목적지로 복귀한다.
     P.brPlayerPath=backroomFindPath(P.x,P.y,P.tx,P.ty,10.5);
     P.brPlayerPathI=0;
     if(!P.brPlayerPath){P.dash=false;P.tetoPhase=null;P.tetoTarget=null;P.drillDestination=null;cuts.forEach(c=>c.live=0);}
+   }else if(P.dash){
+    // 벽에 정면으로 부딪히면 충돌한 축의 진행 방향을 반전시켜 튕겨 나온다.
+    const hitX=backroomBlocked(P.x+mx*5,P.y,10.5);
+    const hitY=backroomBlocked(P.x,P.y+my*5,10.5);
+    let rx=hitX?-mx:mx,ry=hitY?-my:my;
+    if(!hitX&&!hitY){rx=-mx;ry=-my;}
+    const rl=Math.hypot(rx,ry)||1;rx/=rl;ry/=rl;
+    const remain=Math.max(110,Math.min(260,Math.hypot(P.tx-P.x,P.ty-P.y)));
+    P.ux=rx;P.uy=ry;P.tx=P.x+rx*remain;P.ty=P.y+ry*remain;
+    P.brPlayerPath=null;P.brPlayerPathI=0;P.stuckT=0;
+    sfx(520,260,.07,'triangle',.07);
    }else{
-    P.dash=false;P.brPlayerPath=null;P.brPlayerPathI=0;
-    if(sel===2){P.tetoPhase=null;P.tetoTarget=null;P.drillDestination=null;}
-    cuts.forEach(c=>c.live=0);
+    P.brPlayerPath=null;P.brPlayerPathI=0;cuts.forEach(c=>c.live=0);
    }
   }
   ghosts.push({x:ox,y:oy,l:1,char:sel});
