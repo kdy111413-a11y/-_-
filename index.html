@@ -62,18 +62,26 @@ function backroomWalls(){
  const out=[];
  const tile=(gx,gy)=>{
   const key=gx+','+gy;let data=brTileCache.get(key);if(data){data.last=time;return data.walls;}
-  // Unity InfiniteBackrooms의 청크 시드 방식을 2D 브라우저 맵에 적용.
-  // 10x10 셀, 셀 크기 56px, 벽 생성 확률 25%.
-  let seed=(12345^Math.imul(gx,73856093)^Math.imul(gy,19349663))>>>0;
-  const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
+  // Unity InfiniteBackrooms2D의 청크 생성 및 System.Random 시드 방식을 이식.
+  const chunkSeed=(12345^Math.imul(gx,73856093)^Math.imul(gy,19349663))|0;
+  // Unity/Mono에서 사용하는 레거시 .NET System.Random 알고리즘.
+  const MBIG=2147483647,MSEED=161803398;
+  let seedArray=new Int32Array(56);
+  let subtraction=chunkSeed===-2147483648?2147483647:Math.abs(chunkSeed);
+  let mj=MSEED-subtraction;if(mj<0)mj+=MBIG;
+  seedArray[55]=mj;let mk=1;
+  for(let i=1;i<55;i++){const ii=(21*i)%55;seedArray[ii]=mk;mk=mj-mk;if(mk<0)mk+=MBIG;mj=seedArray[ii];}
+  for(let k=1;k<5;k++)for(let i=1;i<56;i++){seedArray[i]-=seedArray[1+(i+30)%55];if(seedArray[i]<0)seedArray[i]+=MBIG;}
+  let inext=0,inextp=21;
+  const rand=()=>{if(++inext>=56)inext=1;if(++inextp>=56)inextp=1;let n=seedArray[inext]-seedArray[inextp];if(n===MBIG)n--;if(n<0)n+=MBIG;seedArray[inext]=n;return n/MBIG;};
   const ox=gx*size,oy=gy*size,walls=[];
   const cells=10,cellSize=size/cells,wallChance=.25,wallSize=42;
   for(let x=0;x<cells;x++)for(let y=0;y<cells;y++){
-   // 시작 지점 주변은 안전하게 비워둔다.
+   // 원본 코드의 (0,0) 청크 시작 구역 보호. 실제 플레이어 시작점도 별도로 안전하게 유지.
+   if(gx===0&&gy===0&&x<3&&y<3)continue;
    if(gx===0&&gy===0&&x>=2&&x<=4&&y>=4&&y<=7)continue;
    if(rand()<wallChance){
-    const jitterX=(rand()-.5)*5,jitterY=(rand()-.5)*5;
-    walls.push({x:ox+x*cellSize+(cellSize-wallSize)/2+jitterX,y:oy+y*cellSize+(cellSize-wallSize)/2+jitterY,w:wallSize,h:wallSize});
+    walls.push({x:ox+x*cellSize+(cellSize-wallSize)/2,y:oy+y*cellSize+(cellSize-wallSize)/2,w:wallSize,h:wallSize});
    }
   }
   const tileData={walls,last:time};brTileCache.set(key,tileData);return walls;
