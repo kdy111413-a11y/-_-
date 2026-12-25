@@ -133,7 +133,7 @@ function spawn(){
 }
 function hurt(damage=1){
  if(P.safe>0)return;
- P.hp-=damage;P.safe=.5;combo=0;fever=0;shake=18;flash=.7;stop=.12;boom(P.x,P.y,'#ff3d81',40);sfx(160,40,.4,'square',.16);
+ P.hp-=damage;P.safe=.5;combo=0;fever=0;shake=18;flash=.7;stop=0;boom(P.x,P.y,'#ff3d81',40);sfx(160,40,.4,'square',.16);
  if(P.hp<=0){
   state='over';$('pauseBtn').style.display='none';overAt=performance.now();submit();const rec=score>best;
   if(rec){best=score;try{localStorage.setItem('flashBest',best)}catch(e){}}
