@@ -373,14 +373,14 @@ function strike(f,mult=1,noExplosion=false,noShock=false){
  const bounceCount=sel===2?(P.tetoHit?.length||0):0;
  const rageMult=U.bloodStacks>0?1+U.bloodBonus*U.bloodStacks:1;
  if(U.bloodStacks>0)U.bloodStacks=0;
- const charMult=sel===2?U.drillDamageMult*(firstDrill?1+U.drillFirst:1)*(1+U.chainRamp*bounceCount):sel===1?U.mikuDamageMult:1;
+ const charMult=sel===2?U.drillDamageMult*(firstDrill&&!noExplosion?1+U.drillFirst:1)*(1+U.chainRamp*bounceCount):sel===1?U.mikuDamageMult:1;
  f.hit=dashId;f.hp-=U.atk*(mult||1)*(U.damageMult||1)*charMult*rageMult;stop=.045;
  if(sel===1&&U.shock>0&&!noShock){const radius=48+U.shock*18;rings.push({x:f.x,y:f.y,r:radius*.4,l:1,c:'#8deaff'});for(const e of foes)if(e!==f&&e.hp>0&&Math.hypot(e.x-f.x,e.y-f.y)<radius+e.r)strike(e,U.shock,true,true);}
  if(f.hp>0){if(f.type==3){score+=20}boom(f.x,f.y,'#eafffd',6,.6);sfx(300,200,.1,'square');return}
  P.en=Math.min(U.max,P.en+.1);combo++;comboT=2.2;killXP++;if(U.bloodBonus>0)U.bloodStacks=Math.min(5,U.bloodStacks+1);score+=Math.round((f.type+1)*10*Math.min(combo,20)*mult);
  boom(f.x,f.y,['#ff3d81','#ffd23f','#b06bff','#ff5a36'][f.type],14);
  if(sel===2&&U.drillBoom>0&&!noExplosion){const radius=(45+U.drillBoom*15)*U.drillBlast,blastDamage=.25+U.drillBoom*.25;boom(f.x,f.y,'#ff9b3d',9,.65);for(const e of foes)if(e!==f&&e.hp>0&&e.warn<=0&&Math.hypot(e.x-f.x,e.y-f.y)<radius+e.r){strike(e,blastDamage,true);if(e.hp>0&&U.residualBlast>0)strike(e,U.residualBlast,true,true)}}
- if(sel===0&&U.missile>0&&!noExplosion){const target=foes.filter(e=>e!==f&&e.hp>0&&e.warn<=0).sort((a,b)=>Math.hypot(a.x-f.x,a.y-f.y)-Math.hypot(b.x-f.x,b.y-f.y))[0];if(target)shots.push({x:P.x,y:P.y,vx:0,vy:0,mine:true,targetId:target.id,damageMult:.5+U.missile*.25});}
+ if(U.missile>0&&!noExplosion){const target=foes.filter(e=>e!==f&&e.hp>0&&e.warn<=0).sort((a,b)=>Math.hypot(a.x-f.x,a.y-f.y)-Math.hypot(b.x-f.x,b.y-f.y))[0];if(target)shots.push({x:P.x,y:P.y,vx:0,vy:0,mine:true,targetId:target.id,damageMult:.5+U.missile*.25});}
  if(f.type==3){score+=1000*bossN;bossN++;P.maxHp+=5;U.rareBoost=1;if(bossRoom?.active){bossRoom.active=false;bossRoom.cleared=true;shots=[];}flash=.55;boom(f.x,f.y,'#ffd23f',36,1.5)}sfx(250+Math.min(combo,16)*60,60,.18,'square');
  if(combo%10==0){fever=5;flash=.6;boom(P.x,P.y,'#21e6d8',30,1.4);sfx(100,1200,.5)}
 }
@@ -438,7 +438,7 @@ function update(dt){
  if(mapMode==='backrooms'&&brCacheSweep<=0){brCacheSweep=10;for(const [key,data] of brTileCache){const [gx,gy]=key.split(',').map(Number),cx=gx*420+210,cy=gy*420+210;if(time-data.last>120&&Math.hypot(cx-P.x,cy-P.y)>1800)brTileCache.delete(key);}}
 
  
- if(!P.dash&&P.swing<=0&&!(P.sw>0))P.en=Math.min(U.max,P.en+dt*(fever>0?2.4:sel===2?1.1:sel===1?1.4:1.2)*U.regen*U.levelRegen);
+ if(!P.dash&&P.swing<=0&&!(P.sw>0))P.en=Math.min(U.max,P.en+dt*(fever>0?2.4:sel===2?1.1:sel===1?1.4:1.2)*U.regen*U.levelRegen*(sel===1?1+U.hairSpeed:1));
  
  cam.x+=(P.x-W/2-cam.x)*Math.min(1,dt*8);cam.y+=(P.y-H/2-cam.y)*Math.min(1,dt*8);
  if(P.sw>0&&(P.sw-=dt)<=0)sweep();
