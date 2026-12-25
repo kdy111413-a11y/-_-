@@ -62,9 +62,8 @@ function backroomWalls(){
  const out=[];
  const tile=(gx,gy)=>{
   const key=gx+','+gy;let data=brTileCache.get(key);if(data){data.last=time;return data.walls;}
-  // Unity InfiniteBackrooms2D의 청크 생성 및 System.Random 시드 방식을 이식.
+  // BackroomsWallGenerator: 10x10 교차점과 네 방향 분기 벽을 청크마다 결정적으로 생성.
   const chunkSeed=(12345^Math.imul(gx,73856093)^Math.imul(gy,19349663))|0;
-  // Unity/Mono에서 사용하는 레거시 .NET System.Random 알고리즘.
   const MBIG=2147483647,MSEED=161803398;
   let seedArray=new Int32Array(56);
   let subtraction=chunkSeed===-2147483648?2147483647:Math.abs(chunkSeed);
@@ -75,29 +74,24 @@ function backroomWalls(){
   let inext=0,inextp=21;
   const rand=()=>{if(++inext>=56)inext=1;if(++inextp>=56)inextp=1;let n=seedArray[inext]-seedArray[inextp];if(n===MBIG)n--;if(n<0)n+=MBIG;seedArray[inext]=n;return n/MBIG;};
   const ox=gx*size,oy=gy*size,walls=[];
-  // Unity 코드의 16x16 타일과 청크당 긴 벽 6개를 적용.
-  const cells=16,cellSize=size/cells,wallSize=cellSize*.82;
-  const wallGrid=Array.from({length:cells},()=>Array(cells).fill(false));
-  const wallsPerChunk=6,minWallLength=3,maxWallLength=8;
-  for(let i=0;i<wallsPerChunk;i++){
-   let curX=Math.floor(rand()*cells),curY=Math.floor(rand()*cells);
-   const length=minWallLength+Math.floor(rand()*(maxWallLength-minWallLength+1));
-   let isHorizontal=Math.floor(rand()*2)===0;
-   for(let step=0;step<length;step++){
-    if(curX>=0&&curX<cells&&curY>=0&&curY<cells)wallGrid[curX][curY]=true;
-    if(step===Math.floor(length/2)&&rand()<.3)isHorizontal=!isHorizontal;
-    if(isHorizontal)curX++;else curY++;
-   }
-  }
-  // 원본의 시작 청크 4x4 안전 구역.
-  if(gx===0&&gy===0){
-   for(let x=0;x<4;x++)for(let y=0;y<4;y++)wallGrid[x][y]=false;
-   // 기존 게임의 실제 시작 위치 주변도 비워 기존 스폰 안전성을 유지.
-   for(let x=4;x<=7;x++)for(let y=6;y<=12;y++)wallGrid[x][y]=false;
-  }
-  for(let x=0;x<cells;x++)for(let y=0;y<cells;y++){
-   if(!wallGrid[x][y])continue;
-   walls.push({x:ox+x*cellSize+(cellSize-wallSize)/2,y:oy+y*cellSize+(cellSize-wallSize)/2,w:wallSize,h:wallSize});
+  const gridWidth=10,gridHeight=10,cellSpacing=56,wallThickness=4.2,wallLength=28,branchChance=.7;
+  const offsetX=(gridWidth-1)*cellSpacing*.5,offsetY=(gridHeight-1)*cellSpacing*.5;
+  const add=(x,y,w,h)=>walls.push({x,y,w,h});
+  for(let x=0;x<gridWidth;x++)for(let y=0;y<gridHeight;y++){
+   const nx=x*cellSpacing-offsetX,ny=y*cellSpacing-offsetY;
+   // 시작 청크는 맵 중앙과 실제 플레이어 스폰 주변을 비운다.
+   if(gx===0&&gy===0&&(
+      Math.hypot(nx,ny)<35 ||
+      Math.hypot(ox+nx-200,oy+ny-280)<42
+   ))continue;
+   const up=rand()<branchChance,down=rand()<branchChance,left=rand()<branchChance,right=rand()<branchChance;
+   if(!up&&!down&&!left&&!right)continue;
+   const cx=ox+nx,cy=oy+ny;
+   add(cx-wallThickness/2,cy-wallThickness/2,wallThickness,wallThickness);
+   if(up)add(cx-wallThickness/2,cy,wallThickness,wallLength);
+   if(down)add(cx-wallThickness/2,cy-wallLength,wallThickness,wallLength);
+   if(left)add(cx-wallLength,cy-wallThickness/2,wallLength,wallThickness);
+   if(right)add(cx,cy-wallThickness/2,wallLength,wallThickness);
   }
   const tileData={walls,last:time};brTileCache.set(key,tileData);return walls;
  };
@@ -105,14 +99,13 @@ function backroomWalls(){
   const ox=gx*size,oy=gy*size;
   if(bossGate&&Math.hypot(ox+280-bossGate.x,oy+280-bossGate.y)<410)continue;
   for(const w of tile(gx,gy)){
-   // 보스방 내부와 경계 주변에는 벽을 아예 생성하지 않는다.
+   // 보스방 내부와 경계 주변에는 벽을 생성하지 않는다.
    if(bossRoom&&w.x<bossRoom.x+bossRoom.w+42&&w.x+w.w>bossRoom.x-42&&w.y<bossRoom.y+bossRoom.h+42&&w.y+w.h>bossRoom.y-42)continue;
    out.push(w);
   }
  }
  if(bossRoom&&!bossRoom.cleared){
   const r=bossRoom,t=18,gap=104,midX=r.x+r.w/2,midY=r.y+r.h/2;
-  // 맵에 붙어 있는 보스방 외벽. 네 방향의 넓은 출입구는 항상 열린다.
   out.push(
    {x:r.x,y:r.y,w:r.w/2-gap/2,h:t},{x:midX+gap/2,y:r.y,w:r.w/2-gap/2,h:t},
    {x:r.x,y:r.y+r.h-t,w:r.w/2-gap/2,h:t},{x:midX+gap/2,y:r.y+r.h-t,w:r.w/2-gap/2,h:t},
