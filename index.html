@@ -88,9 +88,11 @@ function backroomWalls(){
    [[0,-1],[0,1],[1,0]],      // ㅏ
    [[0,-1],[0,1],[-1,0]],     // ㅓ
    [[-1,0],[1,0]],            // ㅡ
-   [[-1,0],[1,0],[0,-1]]      // 최대 3방향만 막아 사방이 막히는 구조 방지
+   [[0,-1],[0,1]]             // ㅣ
   ];
-  const motif=motifs[Math.floor(rand()*motifs.length)];
+  // ㄱ·ㄴ은 자주, ㅣ·ㅡ는 낮은 확률로 등장하도록 가중치 적용
+  const motifWeights=[0,0,0,0,1,1,1,1,2,3,4,5,6,7];
+  const motif=motifs[motifWeights[Math.floor(rand()*motifWeights.length)]];
   const cx=ox+size/2,cy=oy+size/2;
   const arm=size/2; // 청크 경계까지 벽을 연장해 맞닿는 벽 사이의 애매한 틈을 제거
   // 각 방향의 벽은 중앙에서 자연스럽게 이어지고, 길이는 방향별로 조금씩 달라진다.
