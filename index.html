@@ -95,7 +95,12 @@ function renderPauseAugments(){const own=Object.entries(U?.lv||{}).filter(([,n])
 function augment(){
  state='pick';const box=$('aug');box.innerHTML='<strong>증강 선택</strong><div id="augCards"></div><div id="refundInfo"></div><button id="refundBtn">경험치 반환</button>';const cards=$('augCards'),t0=performance.now();
  const mix=a=>a.sort(()=>Math.random()-.5);
- for(const a of mix([...mix(AUG.filter(a=>a[0]==sel&&(U.lv[a[1]]||0)<a[4])).slice(0,2),...mix(AUG.filter(a=>a[0]<0&&(U.lv[a[1]]||0)<a[4])).slice(0,1)])){
+ const dedicated=mix(AUG.filter(a=>a[0]===sel&&(U.lv[a[1]]||0)<a[4]));
+ const common=mix(AUG.filter(a=>a[0]<0&&(U.lv[a[1]]||0)<a[4]));
+ let picked=[];
+ if(dedicated.length&&common.length){const dedicatedCount=Math.random()<.5?1:2;picked=[...dedicated.slice(0,Math.min(dedicatedCount,dedicated.length)),...common.slice(0,Math.min(3-dedicatedCount,common.length))];}
+ picked=mix([...picked,...mix([...dedicated,...common].filter(a=>!picked.includes(a)))]).slice(0,3);
+ for(const a of picked){
   const b=document.createElement('button');b.innerHTML=a[1]+'<br><small>'+a[2]+'</small>';
   b.onclick=()=>{if(performance.now()-t0<500)return;U.lv[a[1]]=(U.lv[a[1]]||0)+1;a[3]();P.safe=2;P.next=null;box.style.display='none';state='play';sfx(500,1500,.3)};
   cards.appendChild(b);
