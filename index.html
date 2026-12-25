@@ -503,7 +503,7 @@ function draw(t){
  g.setTransform(S,0,0,S,0,0);g.globalCompositeOperation='source-over';
  g.fillStyle=mapMode==='backrooms'?'#41483e':(fever>0?'#1d0a2e':'#03161c');g.fillRect(0,0,W,H);
  g.translate(rnd(-shake,shake),rnd(-shake,shake));
- g.save();if(mapMode==='backrooms')g.transform(1,0,.22,.86,-H*.11,H*.07);
+ 
  if(mapMode==='backrooms'){
   g.save();g.globalCompositeOperation='source-over';
   g.fillStyle='#a28b3d';g.fillRect(0,0,W,H);
@@ -545,7 +545,6 @@ function draw(t){
  if(state=='play'&&bossGateNotice>0){g.save();g.globalCompositeOperation='source-over';g.textAlign='center';g.font="bold 20px 'Black Han Sans'";g.fillStyle='#fff0a0';g.shadowColor='#000';g.shadowBlur=5;g.fillText('백룸 어딘가에 보스방이 나타났다!',W/2,135);g.restore();}
  if(state=='play')for(let i=0;i<U.max;i++){g.fillStyle='#ffffff30';g.fillRect(P.x-U.max*7+1+i*14,P.y+26,12,5);g.fillStyle=P.en>=i+1?'#21e6d8':'#ff3d81';g.fillRect(P.x-U.max*7+1+i*14,P.y+26,12*clamp(P.en-i,0,1),5)}
  g.restore();
- g.restore();
  if(state!='menu'){
   g.textAlign='left';text(score,16,40,30,'#eafffd');
   g.textAlign='center';text(`${Math.floor(time/60)}:${String(Math.floor(time%60)).padStart(2,'0')}`,W/2,34,24,'#eafffd');text(`경험치 ${killXP}/${xpNeed}`,W/2,57,15,'#eafffd');g.fillStyle='#ffffff40';g.fillRect(W/2-105,64,210,13);g.fillStyle='#21e6d8';g.fillRect(W/2-105,64,210*clamp(killXP/xpNeed,0,1),13);g.strokeStyle='#eafffd';g.lineWidth=2;g.strokeRect(W/2-105,64,210,13);text(`Lv.${augmentLevel}`,W/2+145,75,13,'#eafffd');
@@ -564,7 +563,7 @@ function loop(ms){
  if(stop>0)stop-=dt;else update(state=='over'?dt*.3:dt);
  draw(ms/1000);if(state=='menu'||state=='over')preview(ms/1000);requestAnimationFrame(loop);
 }
-function aim(e){const r=cv.getBoundingClientRect();let x=(e.clientX-r.left)/r.width*W,y=(e.clientY-r.top)/r.height*H;if(mapMode==='backrooms'){y=(y-(1-.86)*H/2)/.86;x=x-.22*y+.22*H/2;}return[x+cam.x,y+cam.y]}
+function aim(e){const r=cv.getBoundingClientRect();return[(e.clientX-r.left)/r.width*W+cam.x,(e.clientY-r.top)/r.height*H+cam.y]}
 function tetoAutoAttack(destination){if(state==='play')dash(destination[0],destination[1],true,destination);}
 cv.addEventListener('pointerdown',e=>{e.preventDefault();if(state!=='play')return;const p=aim(e);if(sel===2){tetoAutoAttack(p);return;}dash(...p);});
 $('pauseBtn').onclick=()=>{if(state==='play'){state='pause';renderPauseAugments();$('pausePanel').style.display='flex';}};
