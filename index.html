@@ -71,7 +71,48 @@ function circleHitsWall(x,y,r,wall){
  const px=clamp(x,wall.x,wall.x+wall.w),py=clamp(y,wall.y,wall.y+wall.h);
  return (x-px)*(x-px)+(y-py)*(y-py)<r*r;
 }
-function backroomBlocked(x,y,r=12){return mapMode==='backrooms'&&backroomWalls().some(w=>circleHitsWall(x,y,r,w))}
+function backroomBlocked(x,y,r=12,walls=null){return mapMode==='backrooms'&&(walls||backroomWalls()).some(w=>circleHitsWall(x,y,r,w))}
+function backroomResolve(x,y,r,walls){
+ for(let pass=0;pass<5;pass++){
+  let changed=false;
+  for(const w of walls){
+   if(!circleHitsWall(x,y,r,w))continue;
+   const px=clamp(x,w.x,w.x+w.w),py=clamp(y,w.y,w.y+w.h),dx=x-px,dy=y-py,d=Math.hypot(dx,dy);
+   if(d>0.001){const push=r-d+.8;x+=dx/d*push;y+=dy/d*push;}
+   else{
+    const choices=[{d:Math.abs(x-w.x),x:w.x-r-.8,y},{d:Math.abs(w.x+w.w-x),x:w.x+w.w+r+.8,y},{d:Math.abs(y-w.y),x,y:w.y-r-.8},{d:Math.abs(w.y+w.h-y),x,y:w.y+w.h+r+.8}].sort((a,b)=>a.d-b.d);
+    x=choices[0].x;y=choices[0].y;
+   }
+   changed=true;
+  }
+  if(!changed)break;
+ }
+ return {x,y};
+}
+function backroomMove(x,y,dx,dy,r,walls=null){
+ if(mapMode!=='backrooms')return{x:x+dx,y:y+dy,blocked:false};
+ walls=walls||backroomWalls();
+ let p=backroomResolve(x,y,r,walls),sx=dx,sy=dy,dist=Math.hypot(dx,dy),steps=Math.max(1,Math.ceil(dist/5)),blocked=false;
+ for(let i=0;i<steps;i++){
+  const ax=sx/steps,ay=sy/steps,nx=p.x+ax,ny=p.y+ay;
+  if(!backroomBlocked(nx,ny,r,walls)){p.x=nx;p.y=ny;continue;}
+  blocked=true;
+  const xok=!backroomBlocked(p.x+ax,p.y,r,walls),yok=!backroomBlocked(p.x,p.y+ay,r,walls);
+  if(xok&&yok){
+   const xProgress=Math.abs(ax),yProgress=Math.abs(ay);
+   if(xProgress>=yProgress){p.x+=ax;p.y+=ay*.35}else{p.y+=ay;p.x+=ax*.35}
+  }else if(xok)p.x+=ax;
+  else if(yok)p.y+=ay;
+  else{
+   const nudge= Math.min(2.5,Math.max(Math.abs(ax),Math.abs(ay)));
+   const tx=p.x+Math.sign(ax)*nudge,ty=p.y+Math.sign(ay)*nudge;
+   if(!backroomBlocked(tx,p.y,r,walls))p.x=tx;
+   else if(!backroomBlocked(p.x,ty,r,walls))p.y=ty;
+  }
+ }
+ p=backroomResolve(p.x,p.y,r,walls);
+ return{x:p.x,y:p.y,blocked};
+}
 function backroomNextStep(f){
  const cell=40,sx=Math.floor(f.x/cell),sy=Math.floor(f.y/cell),tx=Math.floor(P.x/cell),ty=Math.floor(P.y/cell);
  if(!f.brPath||f.brPathT<=0||f.brTargetX!==tx||f.brTargetY!==ty){
@@ -244,9 +285,13 @@ function update(dt){
   if(sel===2)P.safe=Math.max(P.safe,.08);
   if(sel===2&&P.tetoPhase==='attack'){const target=foes.find(f=>f.id===P.tetoTarget&&f.hp>0&&f.warn<=0);if(target){P.tx=target.x;P.ty=target.y;}else{const next=P.tetoHit.length<3+U.drillBounces?(foes.filter(f=>f.hp>0&&f.warn<=0&&!P.tetoHit.includes(f.id)&&true).sort((a,b)=>Math.hypot(a.x-P.x,a.y-P.y)-Math.hypot(b.x-P.x,b.y-P.y))[0]||foes.find(f=>f.id===P.tetoLastTarget&&f.hp>0&&f.warn<=0)):null;if(next){P.tetoTarget=next.id;P.tx=next.x;P.ty=next.y;}else{P.tetoPhase='return';P.tetoTarget=null;P.tx=P.drillDestination[0];P.ty=P.drillDestination[1];}}}
   const dx=P.tx-ox,dy=P.ty-oy,d=Math.hypot(dx,dy);
-  const nx=d<=step?P.tx:ox+dx/d*step,ny=d<=step?P.ty:oy+dy/d*step;
-  if(backroomBlocked(nx,ny,12)){P.dash=false;if(sel===2){P.tetoPhase=null;P.tetoTarget=null;P.drillDestination=null;}else cuts.forEach(c=>c.live=0);}
-  else{P.x=nx;P.y=ny;}
+  const moveLen=Math.min(d,step),mx=d?dx/d*moveLen:0,my=d?dy/d*moveLen:0;
+  const moved=backroomMove(ox,oy,mx,my,12);
+  P.x=moved.x;P.y=moved.y;
+  if(mapMode==='backrooms'&&moved.blocked){
+   const remain=Math.hypot(P.tx-P.x,P.ty-P.y);
+   if(remain>8){const toX=P.tx-P.x,toY=P.ty-P.y,toD=Math.hypot(toX,toY)||1;P.tx=P.x+toX/toD*Math.max(0,remain);P.ty=P.y+toY/toD*Math.max(0,remain);}
+  }
   ghosts.push({x:ox,y:oy,l:1,char:sel});
   if(sel===2){cuts.push({x:ox,y:oy,x2:P.x,y2:P.y,l:1,live:0,tetoTrail:1});}else{const c=cuts[cuts.length-1];c.x2=P.x;c.y2=P.y;}
   const wide=14+U.wide+(fever>0?18:0);
@@ -285,11 +330,9 @@ function update(dt){
    const waypoint=backroomNextStep(f);
    if(waypoint){const px=waypoint.x-f.x,py=waypoint.y-f.y,pd=Math.hypot(px,py)||1;mx=px/pd;my=py/pd;}
   }
-  const fx=f.x+mx*v*slowFactor*dt,fy=f.y+my*v*dt;
-  if(!backroomBlocked(fx,fy,f.r)){f.x=fx;f.y=fy}
-  else if(!backroomBlocked(fx,f.y,f.r)){f.x=fx;f.brPathT=0}
-  else if(!backroomBlocked(f.x,fy,f.r)){f.y=fy;f.brPathT=0}
-  else if(mapMode==='backrooms')f.brPathT=0;
+  const moved=backroomMove(f.x,f.y,mx*v*slowFactor*dt,my*v*dt,Math.max(8,f.r-2));
+  f.x=moved.x;f.y=moved.y;
+  if(moved.blocked)f.brPathT=0;
   f.rot+=dt*(f.type==3?1:4);
   if(f.type==3&&(f.cd-=dt)<0){
    f.cd=2.4;f.n++;const aim=Math.atan2(dy,dx);
