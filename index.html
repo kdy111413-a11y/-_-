@@ -158,13 +158,23 @@ function backroomMove(x,y,dx,dy,r,walls=null){
   const nx=p.x+ax,ny=p.y+ay;
   if(!backroomBlocked(nx,ny,r,walls)){p.x=nx;p.y=ny;continue;}
   blocked=true;
+  // 모서리에서 대각선 충돌을 매 프레임 강제로 밀어내지 않고,
+  // 충돌하지 않는 축으로만 이동해 벽면을 자연스럽게 따라간다.
   const canX=Math.abs(ax)>.0001&&!backroomBlocked(p.x+ax,p.y,r,walls);
   const canY=Math.abs(ay)>.0001&&!backroomBlocked(p.x,p.y+ay,r,walls);
-  if(canX)p.x+=ax;
-  if(canY)p.y+=ay;
-  p=backroomResolve(p.x,p.y,r,walls);
+  if(canX&&canY){
+   const xProgress=Math.abs(ax),yProgress=Math.abs(ay);
+   if(xProgress>=yProgress)p.x+=ax;else p.y+=ay;
+  }else if(canX)p.x+=ax;
+  else if(canY)p.y+=ay;
+  // 여기서 매번 resolve를 호출하면 인접한 두 벽 사이에서 좌표가
+  // 번갈아 밀려나며 모서리에 고정될 수 있으므로 생략한다.
  }
- if(backroomBlocked(p.x,p.y,r,walls))p=backroomResolve(x,y,r,walls);
+ if(backroomBlocked(p.x,p.y,r,walls)){
+  const safe=backroomSafePoint(p.x,p.y,r,walls);
+  if(!backroomBlocked(safe.x,safe.y,r,walls))p=safe;
+  else p=backroomResolve(x,y,r,walls);
+ }
  return{x:p.x,y:p.y,blocked};
 }
 function backroomSafePoint(x,y,r,walls=null){
