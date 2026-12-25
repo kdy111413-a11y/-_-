@@ -88,7 +88,7 @@ function backroomWalls(){
    [[0,-1],[0,1],[1,0]],      // ㅏ
    [[0,-1],[0,1],[-1,0]],     // ㅓ
    [[-1,0],[1,0]],            // ㅡ
-   [[-1,0],[1,0],[0,-1],[0,1]] // 십자
+   [[-1,0],[1,0],[0,-1]]      // 최대 3방향만 막아 사방이 막히는 구조 방지
   ];
   const motif=motifs[Math.floor(rand()*motifs.length)];
   const cx=ox+size/2,cy=oy+size/2;
