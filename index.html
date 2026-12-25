@@ -70,7 +70,7 @@ function backroomWalls(){
   }
   // 코너와 짧은 파편 벽을 섞어 격자처럼 보이지 않게 한다.
   for(let i=0;i<4;i++){const x=45+rand()*430,y=45+rand()*430,a=rand()*Math.PI,len=45+rand()*110;walls.push({x:ox+x,y:oy+y,w:Math.abs(Math.cos(a))*len+12,h:Math.abs(Math.sin(a))*len+12});}
-  const data={walls,last:time};brTileCache.set(key,data);return walls;
+  const tileData={walls,last:time};brTileCache.set(key,tileData);return walls;
  };
  for(let gy=y0;gy<=y1;gy++)for(let gx=x0;gx<=x1;gx++){
   const ox=gx*size,oy=gy*size;
