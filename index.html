@@ -152,7 +152,7 @@ function backroomResolve(x,y,r,walls){
 function backroomMove(x,y,dx,dy,r,walls=null){
  if(mapMode!=='backrooms')return{x:x+dx,y:y+dy,blocked:false};
  walls=walls||backroomWalls();
- let p=backroomResolve(x,y,r,walls),dist=Math.hypot(dx,dy),steps=Math.max(1,Math.ceil(dist/2.5)),blocked=false;
+ let p=backroomResolve(x,y,r,walls),dist=Math.hypot(dx,dy),steps=Math.max(1,Math.ceil(dist/1.5)),blocked=false;
  const ax=dx/steps,ay=dy/steps;
  for(let i=0;i<steps;i++){
   const nx=p.x+ax,ny=p.y+ay;
@@ -160,13 +160,10 @@ function backroomMove(x,y,dx,dy,r,walls=null){
   blocked=true;
   const canX=Math.abs(ax)>.0001&&!backroomBlocked(p.x+ax,p.y,r,walls);
   const canY=Math.abs(ay)>.0001&&!backroomBlocked(p.x,p.y+ay,r,walls);
-  if(canX&&canY){
-   if(Math.abs(ax)>=Math.abs(ay)){p.x+=ax;if(!backroomBlocked(p.x,p.y+ay,r,walls))p.y+=ay;}
-   else{p.y+=ay;if(!backroomBlocked(p.x+ax,p.y,r,walls))p.x+=ax;}
-  }else if(canX)p.x+=ax;
-  else if(canY)p.y+=ay;
+  if(canX)p.x+=ax;
+  if(canY)p.y+=ay;
+  p=backroomResolve(p.x,p.y,r,walls);
  }
- p=backroomResolve(p.x,p.y,r,walls);
  if(backroomBlocked(p.x,p.y,r,walls))p=backroomResolve(x,y,r,walls);
  return{x:p.x,y:p.y,blocked};
 }
@@ -215,7 +212,7 @@ function backroomFindPath(x,y,tx,ty,r){
 function backroomNextStep(f){
  const tx=Math.floor(P.x/32),ty=Math.floor(P.y/32);
  if(!f.brPath||f.brPathT<=0||f.brTargetX!==tx||f.brTargetY!==ty){
-  f.brPath=backroomFindPath(f.x,f.y,P.x,P.y,Math.max(8,f.r-2));f.brPathT=.3;f.brTargetX=tx;f.brTargetY=ty;f.brPathI=0;
+  f.brPath=backroomFindPath(f.x,f.y,P.x,P.y,Math.max(7,f.r-4));f.brPathT=.3;f.brTargetX=tx;f.brTargetY=ty;f.brPathI=0;
  }
  if(!f.brPath||!f.brPath.length)return null;
  while(f.brPathI<f.brPath.length-1&&Math.hypot(f.brPath[f.brPathI].x-f.x,f.brPath[f.brPathI].y-f.y)<14)f.brPathI++;
@@ -292,7 +289,7 @@ function dash(x,y,autoTeto=false,finalDestination=null){
  if(P.dash){P.next=[x,y,autoTeto,finalDestination];return}
  const dx=x-P.x,dy=y-P.y,d=Math.hypot(dx,dy);if(d<8)return;
  const consumesAttack=true;if(P.en<1){sfx(900,520,.025,'square',.07);sfx(620,360,.035,'square',.06);return}
- P.en--;const dashLen=sel===2?d:(sel?clamp(d,110,[0,200,240][sel]+U.dist+(fever>0?80:0)):Math.max(d,110));const endX=P.x+dx/d*dashLen,endY=P.y+dy/d*dashLen;if(mapMode==='backrooms'&&backroomFindPath(P.x,P.y,endX,endY,12)){P.brPlayerPath=backroomFindPath(P.x,P.y,endX,endY,12);P.brPlayerPathI=0;}else P.brPlayerPath=null;if(sel===2){P.tetoHit=[];P.tetoPhase='approach';P.tetoTarget=null;P.tetoLastTarget=null;P.tetoFirstDistance=0;}go(dx/d,dy/d,dashLen);if(sel===2){P.drillDestination=finalDestination?[finalDestination[0],finalDestination[1]]:[P.tx,P.ty];P.tx=P.drillDestination[0];P.ty=P.drillDestination[1];}
+ P.en--;const dashLen=sel===2?d:(sel?clamp(d,110,[0,200,240][sel]+U.dist+(fever>0?80:0)):Math.max(d,110));const endX=P.x+dx/d*dashLen,endY=P.y+dy/d*dashLen;if(mapMode==='backrooms'&&backroomFindPath(P.x,P.y,endX,endY,10.5)){P.brPlayerPath=backroomFindPath(P.x,P.y,endX,endY,10.5);P.brPlayerPathI=0;}else P.brPlayerPath=null;if(sel===2){P.tetoHit=[];P.tetoPhase='approach';P.tetoTarget=null;P.tetoLastTarget=null;P.tetoFirstDistance=0;}go(dx/d,dy/d,dashLen);if(sel===2){P.drillDestination=finalDestination?[finalDestination[0],finalDestination[1]]:[P.tx,P.ty];P.tx=P.drillDestination[0];P.ty=P.drillDestination[1];}
 }
 function go(ux,uy,len){
  P.ux=ux;P.uy=uy;P.tx=P.x+ux*len;P.ty=P.y+uy*len;
@@ -421,11 +418,11 @@ function update(dt){
   }else if(mapMode==='backrooms'&&P.brPlayerPath&&P.brPlayerPath.length){
    moved=backroomMove(ox,oy,mx*moveLen,my*moveLen,12);
   }else if(mapMode==='backrooms'){
-   const walls=backroomWalls(),nx=ox+mx*moveLen,ny=oy+my*moveLen;
-   moved=backroomBlocked(nx,ny,12,walls)?{x:ox,y:oy,blocked:true}:backroomMove(ox,oy,mx*moveLen,my*moveLen,12,walls);
+   const walls=backroomWalls();
+   moved=backroomMove(ox,oy,mx*moveLen,my*moveLen,10.5,walls);
   }else moved=backroomMove(ox,oy,mx*moveLen,my*moveLen,12);
   // 복귀 중이 아닌 이동은 최종 위치에서도 벽 충돌을 다시 검사해 관통을 차단한다.
-  if(mapMode==='backrooms'&&!(sel===2&&P.tetoPhase==='return')&&backroomBlocked(moved.x,moved.y,12)){
+  if(mapMode==='backrooms'&&!(sel===2&&P.tetoPhase==='return')&&backroomBlocked(moved.x,moved.y,10.5)){
    moved={x:ox,y:oy,blocked:true};
   }
   P.x=moved.x;P.y=moved.y;
@@ -433,7 +430,7 @@ function update(dt){
   if(mapMode==='backrooms'&&moved.blocked){
    if(sel===2&&P.dash&&P.tetoPhase){
     // 벽에 막히면 현재 위치에서 목적지까지 경로를 다시 찾아 벽을 따라 우회한다.
-    P.brPlayerPath=backroomFindPath(P.x,P.y,P.tx,P.ty,12);
+    P.brPlayerPath=backroomFindPath(P.x,P.y,P.tx,P.ty,10.5);
     P.brPlayerPathI=0;
     if(!P.brPlayerPath){P.dash=false;P.tetoPhase=null;P.tetoTarget=null;P.drillDestination=null;cuts.forEach(c=>c.live=0);}
    }else{
@@ -447,7 +444,7 @@ function update(dt){
   const wide=14+U.wide+(fever>0?18:0);
   if(sel!==2)for(const f of foes){if(f.warn>0||f.hp<=0||segDist(f.x,f.y,ox,oy,P.x,P.y)>f.r+wide||f.hit==dashId)continue;strike(f);}
   shots=shots.filter(s=>segDist(s.x,s.y,ox,oy,P.x,P.y)>wide+5);
-  if(Math.hypot(P.x-P.tx,P.y-P.ty)<Math.max(8,step)&&(!P.brPlayerPath||P.brPlayerPathI>=P.brPlayerPath.length-1)){const finalPos=mapMode==='backrooms'?backroomSafePoint(P.tx,P.ty,12):{x:P.tx,y:P.ty};P.x=finalPos.x;P.y=finalPos.y;P.brPlayerPath=null;
+  if(Math.hypot(P.x-P.tx,P.y-P.ty)<Math.max(8,step)&&(!P.brPlayerPath||P.brPlayerPathI>=P.brPlayerPath.length-1)){const finalPos=mapMode==='backrooms'?backroomSafePoint(P.tx,P.ty,10.5):{x:P.tx,y:P.ty};P.x=finalPos.x;P.y=finalPos.y;P.brPlayerPath=null;
    if(sel===2){
     if(P.tetoPhase==='approach'){
      const radius=62+U.wide;const canSee=f=>mapMode!=='backrooms'||backroomLineClear(P.x,P.y,f.x,f.y,8,backroomWalls());const first=foes.filter(f=>f.hp>0&&f.warn<=0&&f.x+f.r>=cam.x&&f.x-f.r<=cam.x+W&&f.y+f.r>=cam.y&&f.y-f.r<=cam.y+H&&canSee(f)).sort((a,b)=>Math.hypot(a.x-P.x,a.y-P.y)-Math.hypot(b.x-P.x,b.y-P.y))[0];
@@ -480,7 +477,7 @@ function update(dt){
    const waypoint=backroomNextStep(f);
    if(waypoint){const px=waypoint.x-f.x,py=waypoint.y-f.y,pd=Math.hypot(px,py)||1;mx=px/pd;my=py/pd;}
   }
-  const moved=backroomMove(f.x,f.y,mx*v*slowFactor*dt,my*v*dt,Math.max(8,f.r-2));
+  const moved=backroomMove(f.x,f.y,mx*v*slowFactor*dt,my*v*dt,Math.max(7,f.r-4));
   f.x=moved.x;f.y=moved.y;
   if(moved.blocked)f.brPathT=0;
   f.rot+=dt*(f.type==3?1:4);
