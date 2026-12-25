@@ -74,37 +74,26 @@ function backroomWalls(){
   let inext=0,inextp=21;
   const rand=()=>{if(++inext>=56)inext=1;if(++inextp>=56)inextp=1;let n=seedArray[inext]-seedArray[inextp];if(n===MBIG)n--;if(n<0)n+=MBIG;seedArray[inext]=n;return n/MBIG;};
   const ox=gx*size,oy=gy*size,walls=[];
-  const gridWidth=2,gridHeight=2,cellSpacing=410,wallThickness=14;
-  const offsetX=(gridWidth-1)*cellSpacing*.5,offsetY=(gridHeight-1)*cellSpacing*.5;
+  // 정사각형 방 4개가 이어지는 구조. 벽은 방과 방 사이 경계에만 둔다.
+  // 각 경계 중앙에는 넓은 출입구를 남기고, 방 내부에는 장애물을 만들지 않는다.
+  const roomSize=size/2,wallThickness=14,doorWidth=112;
   const add=(x,y,w,h)=>walls.push({x,y,w,h});
-  // 각 교차점마다 하나의 연결된 방 벽 모양을 선택한다.
-  // ㅗ / ㅏ / ㅡ / ㅓ / ㅜ / 십자 형태로, 모든 팔은 중앙에서 끊김 없이 연결된다.
-  const motifs=[
-   [[-1,0],[1,0],[0,-1]],  // ㅗ
-   [[0,-1],[0,1],[1,0]],   // ㅏ
-   [[-1,0],[1,0]],         // ㅡ
-   [[0,-1],[0,1],[-1,0]],  // ㅓ
-   [[-1,0],[1,0],[0,1]],   // ㅜ
-   [[0,-1],[0,1],[-1,0],[1,0]] // 십자
-  ];
-  for(let x=0;x<gridWidth;x++)for(let y=0;y<gridHeight;y++){
-   const nx=x*cellSpacing-offsetX,ny=y*cellSpacing-offsetY;
-   // 시작 지점과 스폰 주변은 안전하게 비운다.
-   if(gx===0&&gy===0&&(
-      Math.hypot(nx,ny)<35 ||
-      Math.hypot(ox+nx-200,oy+ny-280)<42
-   ))continue;
-   const cx=ox+nx,cy=oy+ny;
-   const motif=motifs[Math.floor(rand()*motifs.length)];
-   // 모양마다 길이를 조금씩 달리해 반복적인 격자처럼 보이지 않게 한다.
-   const armLength=155+rand()*30;
-   for(const [dx,dy] of motif){
-    if(dx<0)add(cx-armLength,cy-wallThickness/2,armLength+wallThickness/2,wallThickness);
-    if(dx>0)add(cx-wallThickness/2,cy-wallThickness/2,armLength+wallThickness/2,wallThickness);
-    if(dy<0)add(cx-wallThickness/2,cy-armLength,wallThickness,armLength+wallThickness/2);
-    if(dy>0)add(cx-wallThickness/2,cy-wallThickness/2,wallThickness,armLength+wallThickness/2);
-   }
-  }
+  const addVerticalBoundary=(x)=>{
+   const gapStart=(size-doorWidth)/2,gapEnd=gapStart+doorWidth;
+   add(ox+x-wallThickness/2,oy,wallThickness,gapStart);
+   add(ox+x-wallThickness/2,oy+gapEnd,wallThickness,size-gapEnd);
+  };
+  const addHorizontalBoundary=(y)=>{
+   const gapStart=(size-doorWidth)/2,gapEnd=gapStart+doorWidth;
+   add(ox,oy+y-wallThickness/2,gapStart,wallThickness);
+   add(ox+gapEnd,oy+y-wallThickness/2,size-gapEnd,wallThickness);
+  };
+  // 청크 왼쪽/위쪽 경계는 이 청크가 담당해 이웃 청크와 벽이 정확히 이어진다.
+  addVerticalBoundary(0);
+  addHorizontalBoundary(0);
+  // 중앙 경계는 네 방을 구분한다.
+  addVerticalBoundary(roomSize);
+  addHorizontalBoundary(roomSize);
   const tileData={walls,last:time};brTileCache.set(key,tileData);return walls;
  };
  for(let gy=y0;gy<=y1;gy++)for(let gx=x0;gx<=x1;gx++){
