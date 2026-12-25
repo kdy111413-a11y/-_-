@@ -64,19 +64,29 @@ function backroomWalls(){
   const key=gx+','+gy;let data=brTileCache.get(key);if(data){data.last=time;return data.walls;}
   let seed=Math.abs(Math.sin(gx*127.1+gy*311.7)*43758.5453);const rand=()=>{seed=(seed*9301+49297)%233280;return seed/233280};
   const ox=gx*size,oy=gy*size,walls=[];
-  // 벽 수를 줄이고 서로 충분한 간격을 두어 넓은 이동 통로를 확보한다.
-  for(let i=0;i<5;i++){
-   const horizontal=rand()>.48,len=95+rand()*135,th=14+rand()*5;
-   const x=85+rand()*(size-len-170),y=85+rand()*(size-th-170);
-   const candidate=horizontal?{x:ox+x,y:oy+y,w:len,h:th}:{x:ox+x,y:oy+y,w:th,h:len};
-   const separated=walls.every(w=>candidate.x+candidate.w+38<w.x||w.x+w.w+38<candidate.x||candidate.y+candidate.h+38<w.y||w.y+w.h+38<candidate.y);
-   if(separated)walls.push(candidate);
+  // 격자형 미로: 가로·세로 벽에 여러 통로를 뚫어 순환 경로를 유지한다.
+  // 타일 가장자리는 비워 이웃 타일과도 자연스럽게 연결한다.
+  const margin=58,span=size-margin*2,th=15+rand()*4;
+  const horizontalLines=[175+rand()*28,365+rand()*28];
+  const verticalLines=[175+rand()*28,365+rand()*28];
+  for(const yy of horizontalLines){
+   const gap1=105+rand()*42,gap2=335+rand()*48,gapW=76+rand()*24;
+   const parts=[[margin,gap1],[gap1+gapW,gap2],[gap2+gapW,size-margin]];
+   for(const [left,right] of parts)if(right-left>32)walls.push({x:ox+left,y:oy+yy,w:right-left,h:th});
   }
-  // 짧은 파편 벽은 한 개만 배치하고 기존 벽과 겹치지 않게 한다.
-  if(rand()>.25){
-   const len=48+rand()*55,a=rand()*Math.PI,x=100+rand()*360,y=100+rand()*360;
-   const fragment={x:ox+x,y:oy+y,w:Math.abs(Math.cos(a))*len+10,h:Math.abs(Math.sin(a))*len+10};
-   if(walls.every(w=>fragment.x+fragment.w+42<w.x||w.x+w.w+42<fragment.x||fragment.y+fragment.h+42<w.y||w.y+w.h+42<fragment.y))walls.push(fragment);
+  for(const xx of verticalLines){
+   const gap1=105+rand()*42,gap2=335+rand()*48,gapW=76+rand()*24;
+   const parts=[[margin,gap1],[gap1+gapW,gap2],[gap2+gapW,size-margin]];
+   for(const [top,bottom] of parts)if(bottom-top>32)walls.push({x:ox+xx,y:oy+top,w:th,h:bottom-top});
+  }
+  // 미로의 흐름을 자연스럽게 보이도록 짧은 보조벽을 드물게 추가하되,
+  // 통로 폭과 연결 통로는 침범하지 않는다.
+  if(rand()>.58){
+   const horizontal=rand()>.5,len=55+rand()*65;
+   const x=75+rand()*330,y=75+rand()*330;
+   const extra=horizontal?{x:ox+x,y:oy+y,w:len,h:th}:{x:ox+x,y:oy+y,w:th,h:len};
+   const clear=walls.every(w=>extra.x+extra.w+48<w.x||w.x+w.w+48<extra.x||extra.y+extra.h+48<w.y||w.y+w.h+48<extra.y);
+   if(clear)walls.push(extra);
   }
   const tileData={walls,last:time};brTileCache.set(key,tileData);return walls;
  };
