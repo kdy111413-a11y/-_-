@@ -196,7 +196,7 @@ function update(dt){
      else{P.tetoPhase='return';P.tetoTarget=null;P.tx=P.drillDestination[0];P.ty=P.drillDestination[1];}
     }else{P.dash=false;P.tetoPhase=null;P.tetoTarget=null;P.drillDestination=null;sfx(720,260,.18,'triangle',.14);}
    }else{
-    P.dash=false;cuts.forEach(c=>c.live=0);
+    P.dash=false;if(sel===1)P.safe=Math.max(P.safe,.2);cuts.forEach(c=>c.live=0);
    }
    for(const f of foes)if(f.type==3&&f.hp>0){const d=Math.hypot(P.x-f.x,P.y-f.y)||1;if(d<f.r+16){P.x=f.x+(d>1?(P.x-f.x)/d:0)*(f.r+18);P.y=f.y+(d>1?(P.y-f.y)/d:1)*(f.r+18);P.safe=Math.max(P.safe,.3)}}
    if(sel===1){sweep();P.sw=.28*Math.min(1,U.twin)}if(U.shock)blast(U.shock,'#eafffd');if(!P.dash&&P.next){const n=P.next;P.next=null;dash(...n)}
