@@ -278,6 +278,7 @@ function start(){
  foes=[];foeId=0;hearts=[];heartSpawnT=rnd(5,8);drills=[];shots=[];fx=[];rings=[];cuts=[];ghosts=[];score=combo=comboT=fever=time=0;spawnT=.3;
  state='play';$('menu').style.display='none';$('pauseBtn').style.display='block';$('pausePanel').style.display='none';sfx(200,900,.3);
 }
+function tetoTargetOnScreen(f){return f.x+f.r>=cam.x&&f.x-f.r<=cam.x+W&&f.y+f.r>=cam.y&&f.y-f.r<=cam.y+H;}
 function setTetoDestination(x,y){
  P.tx=x;P.ty=y;
  if(mapMode==='backrooms'){
@@ -403,7 +404,7 @@ function update(dt){
  if(P.dash){
   const ox=P.x,oy=P.y;let tx=P.tx,ty=P.ty;const step=2000*dt*U.moveSpeed;
   if(sel===2)P.safe=Math.max(P.safe,.08);
-  if(sel===2&&P.tetoPhase==='attack'){const target=foes.find(f=>f.id===P.tetoTarget&&f.hp>0&&f.warn<=0);if(target){P.tx=target.x;P.ty=target.y;}else{const next=P.tetoHit.length<3+U.drillBounces?(foes.filter(f=>f.hp>0&&f.warn<=0&&!P.tetoHit.includes(f.id)&&true).sort((a,b)=>Math.hypot(a.x-P.x,a.y-P.y)-Math.hypot(b.x-P.x,b.y-P.y))[0]||foes.find(f=>f.id===P.tetoLastTarget&&f.hp>0&&f.warn<=0)):null;if(next){P.tetoTarget=next.id;setTetoDestination(next.x,next.y);}else{P.tetoPhase='return';P.tetoTarget=null;P.tx=P.drillDestination[0];P.ty=P.drillDestination[1];P.brPlayerPath=null;P.brPlayerPathI=0;}}}
+  if(sel===2&&P.tetoPhase==='attack'){const target=foes.find(f=>f.id===P.tetoTarget&&f.hp>0&&f.warn<=0&&tetoTargetOnScreen(f));if(target){P.tx=target.x;P.ty=target.y;}else{const next=P.tetoHit.length<3+U.drillBounces?(foes.filter(f=>f.hp>0&&f.warn<=0&&tetoTargetOnScreen(f)&&!P.tetoHit.includes(f.id)).sort((a,b)=>Math.hypot(a.x-P.x,a.y-P.y)-Math.hypot(b.x-P.x,b.y-P.y))[0]||foes.find(f=>f.id===P.tetoLastTarget&&f.hp>0&&f.warn<=0&&tetoTargetOnScreen(f))):null;if(next){P.tetoTarget=next.id;setTetoDestination(next.x,next.y);}else{P.tetoPhase='return';P.tetoTarget=null;P.tx=P.drillDestination[0];P.ty=P.drillDestination[1];P.brPlayerPath=null;P.brPlayerPathI=0;}}}
   const dx=P.tx-ox,dy=P.ty-oy,d=Math.hypot(dx,dy);
   let mx=d?dx/d:0,my=d?dy/d:0;
   if(mapMode==='backrooms'&&P.brPlayerPath&&P.brPlayerPath.length){
@@ -447,14 +448,14 @@ function update(dt){
   if(Math.hypot(P.x-P.tx,P.y-P.ty)<Math.max(8,step)&&(!P.brPlayerPath||P.brPlayerPathI>=P.brPlayerPath.length-1)){const finalPos=mapMode==='backrooms'?backroomSafePoint(P.tx,P.ty,10.5):{x:P.tx,y:P.ty};P.x=finalPos.x;P.y=finalPos.y;P.brPlayerPath=null;
    if(sel===2){
     if(P.tetoPhase==='approach'){
-     const radius=62+U.wide;const canSee=f=>mapMode!=='backrooms'||backroomLineClear(P.x,P.y,f.x,f.y,8,backroomWalls());const first=foes.filter(f=>f.hp>0&&f.warn<=0&&f.x+f.r>=cam.x&&f.x-f.r<=cam.x+W&&f.y+f.r>=cam.y&&f.y-f.r<=cam.y+H&&canSee(f)).sort((a,b)=>Math.hypot(a.x-P.x,a.y-P.y)-Math.hypot(b.x-P.x,b.y-P.y))[0];
+     const radius=62+U.wide;const canSee=f=>mapMode!=='backrooms'||backroomLineClear(P.x,P.y,f.x,f.y,8,backroomWalls());const first=foes.filter(f=>f.hp>0&&f.warn<=0&&tetoTargetOnScreen(f)&&canSee(f)).sort((a,b)=>Math.hypot(a.x-P.x,a.y-P.y)-Math.hypot(b.x-P.x,b.y-P.y))[0];
      rings.push({x:P.x,y:P.y,r:radius,l:.45,c:'#eafffd'});
      if(first){P.tetoFirstDistance=Math.hypot(first.x-P.x,first.y-P.y);P.tetoPhase='attack';P.tetoTarget=first.id;setTetoDestination(first.x,first.y);}
      else{P.tetoPhase='return';setTetoDestination(P.drillDestination[0],P.drillDestination[1]);}
     }else if(P.tetoPhase==='attack'){
      const target=foes.find(f=>f.id===P.tetoTarget&&f.hp>0&&f.warn<=0);
      if(target&&(mapMode!=='backrooms'||backroomLineClear(P.x,P.y,target.x,target.y,8,backroomWalls()))){const repeat=P.tetoHit.includes(target.id);strike(target,repeat ? 0.5 : 1);P.tetoHit.push(target.id);P.tetoLastTarget=target.id;boom(target.x,target.y,'#ff3d81',12,.7);}else if(target){P.tetoHit.push(target.id);}
-     const canSeeNext=f=>mapMode!=='backrooms'||backroomLineClear(P.x,P.y,f.x,f.y,8,backroomWalls());const next=P.tetoHit.length<3+U.drillBounces?(foes.filter(f=>f.hp>0&&f.warn<=0&&!P.tetoHit.includes(f.id)&&canSeeNext(f)).sort((a,b)=>Math.hypot(a.x-P.x,a.y-P.y)-Math.hypot(b.x-P.x,b.y-P.y))[0]||foes.find(f=>f.id===P.tetoLastTarget&&f.hp>0&&f.warn<=0&&canSeeNext(f))):null;
+     const canSeeNext=f=>mapMode!=='backrooms'||backroomLineClear(P.x,P.y,f.x,f.y,8,backroomWalls());const next=P.tetoHit.length<3+U.drillBounces?(foes.filter(f=>f.hp>0&&f.warn<=0&&tetoTargetOnScreen(f)&&!P.tetoHit.includes(f.id)&&canSeeNext(f)).sort((a,b)=>Math.hypot(a.x-P.x,a.y-P.y)-Math.hypot(b.x-P.x,b.y-P.y))[0]||foes.find(f=>f.id===P.tetoLastTarget&&f.hp>0&&f.warn<=0&&tetoTargetOnScreen(f)&&canSeeNext(f))):null;
      if(next){P.tetoTarget=next.id;setTetoDestination(next.x,next.y);sfx(580,950,.09,'triangle');}
      else{P.tetoPhase='return';P.tetoTarget=null;P.tx=P.drillDestination[0];P.ty=P.drillDestination[1];}
     }else{P.dash=false;P.tetoPhase=null;P.tetoTarget=null;P.drillDestination=null;sfx(720,260,.18,'triangle',.14);}
@@ -506,17 +507,15 @@ const BR_MOB_DATA=["iVBORw0KGgoAAAANSUhEUgAAAcAAAABQCAMAAAC56lW2AAAAYFBMVEUFBAQn
 const BR_MOBS=BR_MOB_DATA.map(src=>{const im=new Image();im.src='data:image/png;base64,'+src;return im});
 function drawBackroomMob(f,t){
  const im=BR_MOBS[f.type];if(!im||!im.complete||!im.naturalWidth)return false;
- // 실제 이미지 크기로 7개 셀을 계산해 프레임 폭/높이 오차로 생기는 잘림을 방지한다.
+ // 스프라이트는 가로 7칸이며 실제 이미지 크기에서 프레임 경계를 계산한다.
  const frames=7,cellW=im.naturalWidth/frames,cellH=im.naturalHeight;
- const frame=Math.floor(t*8)%frames,sx=frame*cellW;
+ const frame=Math.floor(t*7.5+(f.animOffset||0))%frames;
  const maxBox=[[58,72],[68,58],[60,60]][f.type]||[60,60];
  const scale=Math.min(maxBox[0]/cellW,maxBox[1]/cellH);
  const dw=cellW*scale,dh=cellH*scale;
- const bob=f.type===2?Math.sin(t*5+f.id)*3:Math.sin(t*8+f.id)*1.5;
- const dx=f.x-dw/2,dy=f.y-dh/2+bob;
- // 셀 자체를 비율 유지한 채 그리며 목적지 클리핑을 하지 않아 몸체 끝이 잘리지 않는다.
+ const bob=f.type===2?Math.sin(t*5+f.id)*2:Math.sin(t*7.5+f.id)*1;
  g.save();g.globalCompositeOperation='source-over';g.imageSmoothingEnabled=false;
- g.drawImage(im,sx,0,cellW,cellH,dx,dy,dw,dh);
+ g.drawImage(im,frame*cellW,0,cellW,cellH,f.x-dw/2,f.y-dh/2+bob,dw,dh);
  g.restore();return true;
 }
 const BR_WALLPAPER=new Image();BR_WALLPAPER.src='data:image/jpeg;base64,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';
