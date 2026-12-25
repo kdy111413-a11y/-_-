@@ -281,7 +281,7 @@ function sfx(f,to,len,type='sawtooth',vol=.1){
  o.connect(v).connect(ac.destination);o.start(t);o.stop(t+len)}catch(e){}
 }
 function start(){
- P={x:200,y:H/2,tx:200,ty:H/2,dash:false,safe:0,hp:20,maxHp:20,next:null,en:3,cd:0,swing:0,stun:0,side:1,a:0,charge:-1,px:200,py:0,ux:0,uy:-1,stuckT:0};
+ P={x:200,y:H/2,tx:200,ty:H/2,dash:false,safe:0,hp:20,maxHp:20,next:null,en:3,cd:0,swing:0,stun:0,side:1,a:0,charge:-1,px:200,py:0,ux:0,uy:-1,stuckT:0,tetoRepathT:0};
  cam={x:P.x-W/2,y:P.y-H/2};U={max:3,regen:1,wide:0,refund:.2,shock:0,R:0,twin:0,dist:0,drillBounces:0,boom:0,damageMult:1,damageTakenMult:1,drillBoom:0,hairSlow:0,moveSpeed:1,missile:0,levelRegen:1,atk:sel===1?8:sel===2?8:10,lv:{},rareLv:{},rareBoost:0,drillSize:1,drillBlast:1,drillDamageMult:1,chainRamp:0,drillFirst:0,residualBlast:0,mikuDamageMult:1,rotateStorm:0,hairSpeed:0,emergency:0,bloodBonus:0,bloodStacks:0};killXP=0;augmentLevel=0;xpNeed=8;refundStep=0;nextLevelAt=rnd(30,60);levelStartAt=0;bossRewardPending=false;
  if(!sel){U.max=P.en=4;U.wide=6;U.regen=1.15}
  bossAt=Infinity;bossN=1;bossRoom=null;bossGate=null;bossGateTimer=65;bossGateLife=0;bossGateNotice=0;brTileCache.clear();brCacheSweep=0;brVisibleKey='';brVisibleWalls=[];
@@ -290,7 +290,7 @@ function start(){
 }
 function tetoTargetOnScreen(f){return f.x+f.r>=cam.x&&f.x-f.r<=cam.x+W&&f.y+f.r>=cam.y&&f.y-f.r<=cam.y+H;}
 function setTetoDestination(x,y){
- P.tx=x;P.ty=y;
+ P.tx=x;P.ty=y;P.tetoPathX=x;P.tetoPathY=y;
  if(mapMode==='backrooms'){
   P.brPlayerPath=backroomFindPath(P.x,P.y,x,y,12);
   P.brPlayerPathI=0;
@@ -458,9 +458,9 @@ function update(dt){
  spawnT-=dt;
  if(!bossRoom?.active&&spawnT<=0&&foes.length<14+Math.min(10,time/15|0)){spawn();if(time>20&&Math.random()<.4)spawn();spawnT=Math.max(.35,1-time*.01)*Math.pow(.95,Math.min(10,Math.floor(time/60)))}
  if(P.dash){
-  const ox=P.x,oy=P.y;let tx=P.tx,ty=P.ty;const step=2000*dt*U.moveSpeed;
+  P.tetoRepathT=Math.max(0,(P.tetoRepathT||0)-dt);const ox=P.x,oy=P.y;let tx=P.tx,ty=P.ty;const step=2000*dt*U.moveSpeed;
   if(sel===2)P.safe=Math.max(P.safe,.08);
-  if(sel===2&&P.tetoPhase==='attack'){const target=foes.find(f=>f.id===P.tetoTarget&&f.hp>0&&f.warn<=0&&tetoTargetOnScreen(f));if(target){P.tx=target.x;P.ty=target.y;}else{const next=P.tetoHit.length<3+U.drillBounces?(foes.filter(f=>f.hp>0&&f.warn<=0&&tetoTargetOnScreen(f)&&!P.tetoHit.includes(f.id)).sort((a,b)=>Math.hypot(a.x-P.x,a.y-P.y)-Math.hypot(b.x-P.x,b.y-P.y))[0]||foes.find(f=>f.id===P.tetoLastTarget&&f.hp>0&&f.warn<=0&&tetoTargetOnScreen(f))):null;if(next){P.tetoTarget=next.id;setTetoDestination(next.x,next.y);}else{P.tetoPhase='return';P.tetoTarget=null;P.tx=P.drillDestination[0];P.ty=P.drillDestination[1];P.brPlayerPath=null;P.brPlayerPathI=0;}}}
+  if(sel===2&&P.tetoPhase==='attack'){const target=foes.find(f=>f.id===P.tetoTarget&&f.hp>0&&f.warn<=0&&tetoTargetOnScreen(f));if(target){if(Math.hypot(target.x-(P.tetoPathX??P.tx),target.y-(P.tetoPathY??P.ty))>26&&P.tetoRepathT<=0){setTetoDestination(target.x,target.y);P.tetoRepathT=.2;}}else{const next=P.tetoHit.length<3+U.drillBounces?(foes.filter(f=>f.hp>0&&f.warn<=0&&tetoTargetOnScreen(f)&&!P.tetoHit.includes(f.id)).sort((a,b)=>Math.hypot(a.x-P.x,a.y-P.y)-Math.hypot(b.x-P.x,b.y-P.y))[0]||foes.find(f=>f.id===P.tetoLastTarget&&f.hp>0&&f.warn<=0&&tetoTargetOnScreen(f))):null;if(next){P.tetoTarget=next.id;setTetoDestination(next.x,next.y);}else{P.tetoPhase='return';P.tetoTarget=null;P.tx=P.drillDestination[0];P.ty=P.drillDestination[1];P.brPlayerPath=null;P.brPlayerPathI=0;}}}
   const dx=P.tx-ox,dy=P.ty-oy,d=Math.hypot(dx,dy);
   let mx=d?dx/d:0,my=d?dy/d:0;
   if(mapMode==='backrooms'&&P.brPlayerPath&&P.brPlayerPath.length){
@@ -484,13 +484,15 @@ function update(dt){
   }
   P.x=moved.x;P.y=moved.y;
   // 벽 모서리에서 제자리 왕복을 막기 위해 정체 시 경로를 재탐색한다.
-  if(mapMode==='backrooms'&&sel!==2&&P.dash){
+  if(mapMode==='backrooms'&&P.dash&&!(sel===2&&P.tetoPhase==='return')){
    const progressed=Math.hypot(P.x-ox,P.y-oy);
    if(!moved.blocked&&d>18&&progressed<.65)P.stuckT=(P.stuckT||0)+dt;else P.stuckT=0;
-   if(P.stuckT>.28){
-    P.brPlayerPath=backroomFindPath(P.x,P.y,P.tx,P.ty,10.5);P.brPlayerPathI=0;
-    if(!P.brPlayerPath||P.stuckT>.85){P.dash=false;P.brPlayerPath=null;P.brPlayerPathI=0;P.stuckT=0;cuts.forEach(c=>c.live=0);}
-    else P.stuckT=.08;
+   if(P.stuckT>.22){
+    P.brPlayerPath=backroomFindPath(P.x,P.y,P.tx,P.ty,sel===2?12:10.5);P.brPlayerPathI=0;
+    if(!P.brPlayerPath||P.stuckT>.9){
+     if(sel===2){P.tetoPhase='return';P.tetoTarget=null;P.tx=P.drillDestination?.[0]??P.x;P.ty=P.drillDestination?.[1]??P.y;P.brPlayerPath=null;P.brPlayerPathI=0;P.stuckT=0;}
+     else{P.dash=false;P.brPlayerPath=null;P.brPlayerPathI=0;P.stuckT=0;cuts.forEach(c=>c.live=0);}
+    }else{P.stuckT=.06;if(sel===2)P.tetoRepathT=.22;}
    }
   }else P.stuckT=0;
   if(bossRoom?.active){P.x=clamp(P.x,bossRoom.x+42,bossRoom.x+bossRoom.w-42);P.y=clamp(P.y,bossRoom.y+42,bossRoom.y+bossRoom.h-42);}
