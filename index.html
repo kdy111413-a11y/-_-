@@ -76,28 +76,49 @@ function backroomWalls(){
   const ox=gx*size,oy=gy*size,walls=[];
   // 정사각형 방 4개가 이어지는 구조. 벽은 방과 방 사이 경계에만 둔다.
   // 각 경계 중앙에는 넓은 출입구를 남기고, 방 내부에는 장애물을 만들지 않는다.
-  const roomSize=size/2,wallThickness=14,doorWidth=112;
+  const roomSize=size/2,wallThickness=14;
   const add=(x,y,w,h)=>{if(w>0&&h>0)walls.push({x,y,w,h});};
-  // 각 280px 방 구간의 정중앙마다 출입구 하나를 만든다.
-  // 따라서 각 정사각형 방은 위/아래/왼쪽/오른쪽에 각각 한 개씩, 총 4개 입구를 갖는다.
+  // 방마다 네 방향 입구는 유지하되, 입구 위치/폭과 벽 길이를 조금씩 변형한다.
+  // 벽 일부는 짧게 끊거나 짧은 보강 벽을 추가해 반복적인 격자 느낌을 줄인다.
+  const makeGap=(a,b)=>{
+   const center=(a+b)/2+(rand()-.5)*58;
+   const width=92+rand()*38;
+   return [clamp(center-width/2,a+24,b-116),clamp(center+width/2,a+116,b-24)];
+  };
   const addVerticalBoundary=(x)=>{
    for(let section=0;section<2;section++){
-    const a=section*roomSize,b=a+roomSize,center=(a+b)/2;
-    const gapStart=center-doorWidth/2,gapEnd=center+doorWidth/2;
-    add(ox+x-wallThickness/2,oy+a,wallThickness,gapStart-a);
-    add(ox+x-wallThickness/2,oy+gapEnd,wallThickness,b-gapEnd);
+    const a=section*roomSize,b=a+roomSize,[gs,ge]=makeGap(a,b);
+    const trimTop=rand()<.38?rand()*30:0,trimBottom=rand()<.38?rand()*30:0;
+    const topEnd=Math.max(a,gs-trimTop),bottomStart=Math.min(b,ge+trimBottom);
+    add(ox+x-wallThickness/2,oy+a,wallThickness,topEnd-a);
+    add(ox+x-wallThickness/2,oy+bottomStart,wallThickness,b-bottomStart);
+    // 드물게 경계의 벽을 짧은 두 조각으로 나눠 작은 추가 통로를 만든다.
+    if(rand()<.28&&topEnd-a>105){
+     const cut=a+35+rand()*(topEnd-a-85);
+     const len=8+rand()*16;
+     // 이미 생성한 위쪽 벽을 두 조각으로 교체
+     const last=walls.pop();
+     add(last.x,last.y,last.w,cut-a);
+     add(last.x,oy+cut+len,last.w,Math.max(0,topEnd-(cut+len)));
+    }
    }
   };
   const addHorizontalBoundary=(y)=>{
    for(let section=0;section<2;section++){
-    const a=section*roomSize,b=a+roomSize,center=(a+b)/2;
-    const gapStart=center-doorWidth/2,gapEnd=center+doorWidth/2;
-    add(ox+a,oy+y-wallThickness/2,gapStart-a,wallThickness);
-    add(ox+gapEnd,oy+y-wallThickness/2,b-gapEnd,wallThickness);
+    const a=section*roomSize,b=a+roomSize,[gs,ge]=makeGap(a,b);
+    const trimLeft=rand()<.38?rand()*30:0,trimRight=rand()<.38?rand()*30:0;
+    const leftEnd=Math.max(a,gs-trimLeft),rightStart=Math.min(b,ge+trimRight);
+    add(ox+a,oy+y-wallThickness/2,leftEnd-a,wallThickness);
+    add(ox+rightStart,oy+y-wallThickness/2,b-rightStart,wallThickness);
+    if(rand()<.28&&leftEnd-a>105){
+     const last=walls.pop();
+     const cut=a+35+rand()*(leftEnd-a-85),len=8+rand()*16;
+     add(last.x,last.y,cut-a,last.h);
+     add(ox+cut+len,last.y,Math.max(0,leftEnd-(cut+len)),last.h);
+    }
    }
   };
-  // 이 청크가 왼쪽/위쪽 외곽 경계와 내부 십자 경계를 생성한다.
-  // 오른쪽/아래쪽 외곽 경계는 이웃 청크가 같은 규칙으로 생성한다.
+  // 모든 방은 네 방향의 기본 입구를 유지한다. 변형은 입구 주변 벽 길이에만 적용한다.
   addVerticalBoundary(0);
   addHorizontalBoundary(0);
   addVerticalBoundary(roomSize);
