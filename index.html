@@ -123,25 +123,21 @@ function backroomFindPath(x,y,tx,ty,r){
  const minX=Math.min(sx,gx)-12,minY=Math.min(sy,gy)-12,maxX=Math.max(sx,gx)+12,maxY=Math.max(sy,gy)+12,w=maxX-minX+1,h=maxY-minY+1;
  if(w>72||h>72)return null;
  const total=w*h,start=(sy-minY)*w+sx-minX,goal=(gy-minY)*w+gx-minX;
- const dist=new Float32Array(total);dist.fill(1e9);const prev=new Int32Array(total);prev.fill(-1);const used=new Uint8Array(total);
+ const prev=new Int32Array(total);prev.fill(-2);const queue=new Int32Array(total);
  const dirs=[[-1,-1],[0,-1],[1,-1],[-1,0],[1,0],[-1,1],[0,1],[1,1]];
- dist[start]=0;
- for(let iter=0;iter<total;iter++){
-  let at=-1,best=1e9;
-  for(let i=0;i<total;i++)if(!used[i]&&dist[i]<best){best=dist[i];at=i}
-  if(at<0||at===goal)break;used[at]=1;
-  const ax=at%w,ay=(at/w)|0;
+ let head=0,tail=0;queue[tail++]=start;prev[start]=-1;
+ while(head<tail&&prev[goal]===-2){
+  const at=queue[head++],ax=at%w,ay=(at/w)|0;
   for(const [dx,dy] of dirs){
    const nx=ax+dx,ny=ay+dy;if(nx<0||ny<0||nx>=w||ny>=h)continue;
-   const ni=ny*w+nx;if(used[ni])continue;
+   const ni=ny*w+nx;if(prev[ni]!==-2)continue;
    const px=(minX+nx+.5)*cell,py=(minY+ny+.5)*cell;
    if(ni!==goal&&backroomBlocked(px,py,r,walls))continue;
    if(dx&&dy&&(backroomBlocked((minX+ax+dx+.5)*cell,(minY+ay+.5)*cell,r,walls)||backroomBlocked((minX+ax+.5)*cell,(minY+ay+dy+.5)*cell,r,walls)))continue;
-   const nd=best+(dx&&dy?1.4142:1);
-   if(nd<dist[ni]){dist[ni]=nd;prev[ni]=at}
+   prev[ni]=at;queue[tail++]=ni;
   }
  }
- if(start!==goal&&prev[goal]===-1)return null;
+ if(start!==goal&&prev[goal]===-2)return null;
  const rev=[];let at=goal;while(at!==start&&at>=0){rev.push({x:(minX+at%w+.5)*cell,y:(minY+((at/w)|0)+.5)*cell});at=prev[at]}
  rev.reverse();rev.push({x:tx,y:ty});
  const smooth=[];let from={x,y},i=0;
