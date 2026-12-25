@@ -272,7 +272,7 @@ function sfx(f,to,len,type='sawtooth',vol=.1){
 }
 function start(){
  P={x:200,y:H/2,tx:200,ty:H/2,dash:false,safe:0,hp:20,maxHp:20,next:null,en:3,cd:0,swing:0,stun:0,side:1,a:0,charge:-1,px:200,py:0,ux:0,uy:-1};
- cam={x:P.x-W/2,y:P.y-H/2};U={max:3,regen:1,wide:0,refund:.2,shock:0,R:0,twin:0,dist:0,drillBounces:0,boom:0,damageMult:1,drillBoom:0,hairSlow:0,moveSpeed:1,missile:0,levelRegen:1,atk:sel===1?8:sel===2?8:10,lv:{}};killXP=0;augmentLevel=0;xpNeed=8;refundStep=0;nextLevelAt=rnd(30,60);levelStartAt=0;bossRewardPending=false;
+ cam={x:P.x-W/2,y:P.y-H/2};U={max:3,regen:1,wide:0,refund:.2,shock:0,R:0,twin:0,dist:0,drillBounces:0,boom:0,damageMult:1,damageTakenMult:1,drillBoom:0,hairSlow:0,moveSpeed:1,missile:0,levelRegen:1,atk:sel===1?8:sel===2?8:10,lv:{},rareLv:{},rareBoost:0,drillSize:1,drillBlast:1,drillDamageMult:1,chainRamp:0,drillFirst:0,residualBlast:0,mikuDamageMult:1,rotateStorm:0,hairSpeed:0,emergency:0,bloodBonus:0,bloodStacks:0};killXP=0;augmentLevel=0;xpNeed=8;refundStep=0;nextLevelAt=rnd(30,60);levelStartAt=0;bossRewardPending=false;
  if(!sel){U.max=P.en=4;U.wide=6;U.regen=1.15}
  bossAt=Infinity;bossN=1;bossRoom=null;bossGate=null;bossGateTimer=65;bossGateLife=0;bossGateNotice=0;brTileCache.clear();brCacheSweep=0;brVisibleKey='';brVisibleWalls=[];
  foes=[];foeId=0;hearts=[];heartSpawnT=rnd(5,8);drills=[];shots=[];fx=[];rings=[];cuts=[];ghosts=[];score=combo=comboT=fever=time=0;spawnT=.3;
@@ -302,38 +302,86 @@ function blast(R,c,slow=false){
  shots=shots.filter(s=>Math.hypot(s.x-P.x,s.y-P.y)>R);
 }
 function sweepR(){return(fever>0?115:85)+U.R}
-function sweep(){P.swing=.25;sfx(600,1500,.18,'triangle',.12);blast(sweepR(),'#21e6d8',true)}
+function sweep(){P.swing=.25/(1+U.hairSpeed);sfx(600,1500,.18,'triangle',.12);const radius=sweepR();blast(radius,'#21e6d8',true);if(U.rotateStorm>0){for(const f of [...foes])if(f.hp>0&&Math.hypot(f.x-P.x,f.y-P.y)<f.r+radius)strike(f,.3*U.rotateStorm,true,true);}}
 const AUG=[
- [1,'긴 트윈테일','트윈테일 공격 범위 증가',()=>U.R+=12,3],[1,'머리 묶기','트윈테일에 맞은 적의 이동속도 1회당 15% 감소',()=>U.hairSlow++,3],
- [2,'연쇄 드릴','테토 공격의 튕김 횟수 +1회',()=>U.drillBounces++,3],[2,'폭발 드릴','드릴 처치 폭발 피해 50%부터 강화당 +25%',()=>U.drillBoom++,3],
- [-1,'고압전류','모든 피해량 +10%',()=>U.damageMult+=.1,5],[-1,'고속 회복','게이지 회복 속도 +20%',()=>U.regen+=.2,3],[-1,'가벼운 걸음','이동속도 +10%, 돌진 거리 +25',()=>{U.moveSpeed+=.1;U.dist+=25},3],[0,'유도탄','섬광 공격 적중 시 주변 적을 추적하는 유도탄 발사',()=>U.missile++,3]
+ [1,'긴 트윈테일','트윈테일 공격 범위 증가',()=>U.R+=12,3],
+ [1,'머리 묶기','트윈테일에 맞은 적의 이동속도 1회당 15% 감소',()=>U.hairSlow++,3],
+ [2,'연쇄 드릴','테토 공격의 튕김 횟수 +1회',()=>U.drillBounces++,3],
+ [2,'폭발 드릴','드릴 처치 폭발 피해 강화',()=>U.drillBoom++,3],
+ [-1,'고압전류','모든 피해량 +10%',()=>U.damageMult+=.1,5],
+ [-1,'고속 회복','게이지 회복 속도 +20%',()=>U.regen+=.2,3],
+ [-1,'가벼운 걸음','이동속도 +10%, 돌진 거리 +25',()=>{U.moveSpeed+=.1;U.dist+=25},3],
+ [-1,'유도탄','섬광 공격 적중 시 주변 적을 추적하는 유도탄 발사',()=>U.missile++,3]
 ];
-function ownedAugments(){const rows=Object.entries(U?.lv||{}).filter(([,n])=>n>0);return rows.length?rows.map(([name,n])=>`${name}  Lv.${n}`).join('<br>'):'아직 획득한 증강이 없습니다.'}
-function renderPauseAugments(){const own=Object.entries(U?.lv||{}).filter(([,n])=>n>0);const universal=AUG.filter(a=>a[0]<0&&U.lv[a[1]]>0).map(a=>`${a[1]} Lv.${U.lv[a[1]]}`).join('<br>')||'없음';const character=AUG.filter(a=>a[0]===sel&&U.lv[a[1]]>0).map(a=>`${a[1]} Lv.${U.lv[a[1]]}`).join('<br>')||'없음';$('pauseAugments').innerHTML='<b>공용 증강</b><br>'+universal+'<hr><b>캐릭터 전용 증강</b><br>'+character+'<hr><b>전체 획득 목록</b><br>'+ownedAugments()}
-function augment(bossReward=false){
- state='pick';const box=$('aug');box.innerHTML='<strong>'+(bossReward?'보스 특별 증강 선택':'증강 선택')+'</strong><div id="augCards"></div><div id="refundInfo"></div><button id="refundBtn">경험치 반환</button>';const cards=$('augCards'),t0=performance.now();
+const RARE_AUG=[
+ [2,'기가드릴 브레이크','드릴 크기 2배, 폭발 범위 +30%',()=>{U.drillSize*=2;U.drillBlast*=1.3},3,1],
+ [2,'드릴 과충전','드릴 피해량 +20%',()=>U.drillDamageMult+=.2,5,1],
+ [2,'연쇄 폭주','드릴이 튕길 때마다 다음 튕김 피해량 증가',()=>U.chainRamp+=.2,3,1],
+ [2,'관통 코어','드릴 첫 타격 피해량 +20%',()=>U.drillFirst+=.2,4,1],
+ [2,'잔류 폭발','드릴 폭발 범위의 적에게 추가 피해',()=>U.residualBlast+=.15,3,1],
+ [1,'초진동 헤어','트윈테일 피해량 +20%',()=>U.mikuDamageMult+=.2,5,1],
+ [1,'회전 폭풍','추가 타격 1회 발생. 강화마다 추가 타격 피해 +30%p',()=>U.rotateStorm++,3,1],
+ [1,'헤어 부스터','트윈테일 공격 속도 +15%',()=>U.hairSpeed+=.15,4,1],
+ [1,'충격파 발생기','공격 적중 시 공격 피해의 30%만큼 충격파 발생',()=>U.shock+=.3,3,1],
+ [1,'긴급 회피 시스템','돌진 후 무적 시간 +0.15초',()=>U.emergency+=.15,3,1],
+ [-1,'생명 연소','최대 체력 +5',()=>{P.maxHp+=5},5,1],
+ [-1,'파괴 충동','적 처치 시 다음 공격 피해량 증가, 최대 5중첩',()=>U.bloodBonus+=.05,3,1],
+ [-1,'불안정한 에너지','피해량 +15%, 받는 피해량 +10%',()=>{U.damageMult*=1.15;U.damageTakenMult*=1.1},3,1]
+];
+function ownedAugments(){
+ const rows=[...Object.entries(U?.lv||{}),...Object.entries(U?.rareLv||{})].filter(([,n])=>n>0);
+ return rows.length?rows.map(([name,n])=>`${name}  Lv.${n}`).join('<br>'):'아직 획득한 증강이 없습니다.';
+}
+function renderPauseAugments(){
+ const common=[...AUG,...RARE_AUG].filter(a=>a[0]<0);
+ const character=[...AUG,...RARE_AUG].filter(a=>a[0]===sel);
+ const list=(arr)=>arr.filter(a=>((a[5]===1?U.rareLv:U.lv)[a[1]]||0)>0).map(a=>`${a[1]} Lv.${(a[5]===1?U.rareLv:U.lv)[a[1]]}`).join('<br>')||'없음';
+ $('pauseAugments').innerHTML='<b>공용 증강</b><br>'+list(common)+'<hr><b>캐릭터 전용 증강</b><br>'+list(character)+'<hr><b>전체 획득 목록</b><br>'+ownedAugments();
+}
+function augment(){
+ state='pick';const box=$('aug');box.innerHTML='<strong>증강 선택</strong><div id="augCards"></div><div id="refundInfo"></div><button id="refundBtn">경험치 반환</button>';const cards=$('augCards'),t0=performance.now();
  const mix=a=>a.sort(()=>Math.random()-.5);
- const available=mix(AUG.filter(a=>(a[0]===sel||a[0]<0)&&(U.lv[a[1]]||0)<a[4]));
- const dedicated=mix(available.filter(a=>a[0]===sel));const common=mix(available.filter(a=>a[0]<0));let picked=[];
- if(bossReward){picked=mix([...available]).slice(0,3);}
- else if(dedicated.length&&common.length){const dedicatedCount=Math.random()<.5?1:2;picked=[...dedicated.slice(0,Math.min(dedicatedCount,dedicated.length)),...common.slice(0,Math.min(3-dedicatedCount,common.length))];}
- picked=mix([...picked,...mix(available.filter(a=>!picked.includes(a)))]).slice(0,3);
- if(picked.length){for(const a of picked){const b=document.createElement('button');b.innerHTML=a[1]+'<br><small>'+a[2]+'</small>';b.onclick=()=>{if(performance.now()-t0<500)return;U.lv[a[1]]=(U.lv[a[1]]||0)+1;a[3]();P.safe=2;P.next=null;box.style.display='none';state='play';sfx(500,1500,.3)};cards.appendChild(b);}}else{const b=document.createElement('button');b.innerHTML='반복 강화: 공격력 +3%<br><small>모든 증강이 최대 단계입니다.</small>';b.onclick=()=>{if(performance.now()-t0<500)return;U.damageMult*=1.03;P.safe=2;box.style.display='none';state='play';sfx(500,1500,.3)};cards.appendChild(b);}
+ const normalPool=mix(AUG.filter(a=>(a[0]===sel||a[0]<0)&&(U.lv[a[1]]||0)<a[4]));
+ const rarePool=mix(RARE_AUG.filter(a=>(a[0]===sel||a[0]<0)&&(U.rareLv[a[1]]||0)<a[4]));
+ const rareChance=U.rareBoost>0?.35:.12;U.rareBoost=0;
+ const picked=[];
+ for(let i=0;i<3&&(normalPool.length||rarePool.length);i++){
+  const chooseRare=rarePool.length&&(!normalPool.length||Math.random()<rareChance);
+  picked.push((chooseRare?rarePool:normalPool).shift());
+ }
+ if(picked.length){
+  for(const a of picked){
+   const rare=a[5]===1,levelMap=rare?U.rareLv:U.lv;
+   const b=document.createElement('button');
+   b.innerHTML=(rare?'【희귀】 ':'【일반】 ')+a[1]+'<br><small>'+a[2]+'</small>';
+   b.onclick=()=>{if(performance.now()-t0<500)return;levelMap[a[1]]=(levelMap[a[1]]||0)+1;a[3]();P.safe=2;P.next=null;box.style.display='none';state='play';sfx(500,1500,.3)};
+   cards.appendChild(b);
+  }
+ }else{
+  const b=document.createElement('button');b.innerHTML='반복 강화: 공격력 +3%<br><small>모든 증강이 최대 단계입니다.</small>';
+  b.onclick=()=>{if(performance.now()-t0<500)return;U.damageMult*=1.03;P.safe=2;box.style.display='none';state='play';sfx(500,1500,.3)};cards.appendChild(b);
+ }
  const rate=[.5,.3,.1][Math.min(refundStep,2)],pct=Math.round(rate*100),returned=Math.floor(xpNeed*rate);
  $('refundInfo').textContent=`마음에 드는 증강이 없다면 경험치를 반환하고 건너뜁니다. 반환량 ${pct}% (+${returned} 처치 경험치)`;
  $('refundBtn').textContent=`경험치 반환 ${pct}%`;
  $('refundBtn').onclick=()=>{if(performance.now()-t0<500)return;killXP=Math.min(xpNeed-1,killXP+returned);refundStep=Math.min(2,refundStep+1);P.safe=2;box.style.display='none';state='play';sfx(250,700,.2)};
  box.style.display='flex';
 }
-function strike(f,mult=1,noExplosion=false){
+function strike(f,mult=1,noExplosion=false,noShock=false){
  if(f.hp<=0)return;
- f.hit=dashId;f.hp-=U.atk*(mult||1)*(U.damageMult||1);stop=.045;
+ const firstDrill=sel===2&&P.tetoPhase==='attack'&&(P.tetoHit?.length||0)===0;
+ const bounceCount=sel===2?(P.tetoHit?.length||0):0;
+ const rageMult=U.bloodStacks>0?1+U.bloodBonus*U.bloodStacks:1;
+ if(U.bloodStacks>0)U.bloodStacks=0;
+ const charMult=sel===2?U.drillDamageMult*(firstDrill?1+U.drillFirst:1)*(1+U.chainRamp*bounceCount):sel===1?U.mikuDamageMult:1;
+ f.hit=dashId;f.hp-=U.atk*(mult||1)*(U.damageMult||1)*charMult*rageMult;stop=.045;
+ if(sel===1&&U.shock>0&&!noShock){const radius=48+U.shock*18;rings.push({x:f.x,y:f.y,r:radius*.4,l:1,c:'#8deaff'});for(const e of foes)if(e!==f&&e.hp>0&&Math.hypot(e.x-f.x,e.y-f.y)<radius+e.r)strike(e,U.shock,true,true);}
  if(f.hp>0){if(f.type==3){score+=20}boom(f.x,f.y,'#eafffd',6,.6);sfx(300,200,.1,'square');return}
- P.en=Math.min(U.max,P.en+.1);combo++;comboT=2.2;killXP++;score+=Math.round((f.type+1)*10*Math.min(combo,20)*mult);
+ P.en=Math.min(U.max,P.en+.1);combo++;comboT=2.2;killXP++;if(U.bloodBonus>0)U.bloodStacks=Math.min(5,U.bloodStacks+1);score+=Math.round((f.type+1)*10*Math.min(combo,20)*mult);
  boom(f.x,f.y,['#ff3d81','#ffd23f','#b06bff','#ff5a36'][f.type],14);
- if(sel===2&&U.drillBoom>0&&!noExplosion){const radius=45+U.drillBoom*15,blastDamage=.25+U.drillBoom*.25;boom(f.x,f.y,'#ff9b3d',9,.65);for(const e of foes)if(e!==f&&e.hp>0&&e.warn<=0&&Math.hypot(e.x-f.x,e.y-f.y)<radius+e.r)strike(e,blastDamage,true)}
+ if(sel===2&&U.drillBoom>0&&!noExplosion){const radius=(45+U.drillBoom*15)*U.drillBlast,blastDamage=.25+U.drillBoom*.25;boom(f.x,f.y,'#ff9b3d',9,.65);for(const e of foes)if(e!==f&&e.hp>0&&e.warn<=0&&Math.hypot(e.x-f.x,e.y-f.y)<radius+e.r){strike(e,blastDamage,true);if(e.hp>0&&U.residualBlast>0)strike(e,U.residualBlast,true,true)}}
  if(sel===0&&U.missile>0&&!noExplosion){const target=foes.filter(e=>e!==f&&e.hp>0&&e.warn<=0).sort((a,b)=>Math.hypot(a.x-f.x,a.y-f.y)-Math.hypot(b.x-f.x,b.y-f.y))[0];if(target)shots.push({x:P.x,y:P.y,vx:0,vy:0,mine:true,targetId:target.id,damageMult:.5+U.missile*.25});}
- if(f.type==3){score+=1000*bossN;bossN++;P.maxHp+=5;bossRewardPending=true;if(bossRoom?.active){bossRoom.active=false;bossRoom.cleared=true;shots=[];}flash=.55;boom(f.x,f.y,'#ffd23f',36,1.5)}sfx(250+Math.min(combo,16)*60,60,.18,'square');
+ if(f.type==3){score+=1000*bossN;bossN++;P.maxHp+=5;U.rareBoost=1;if(bossRoom?.active){bossRoom.active=false;bossRoom.cleared=true;shots=[];}flash=.55;boom(f.x,f.y,'#ffd23f',36,1.5)}sfx(250+Math.min(combo,16)*60,60,.18,'square');
  if(combo%10==0){fever=5;flash=.6;boom(P.x,P.y,'#21e6d8',30,1.4);sfx(100,1200,.5)}
 }
 function boom(x,y,c,n,pow=1){
@@ -351,7 +399,7 @@ function spawn(){
 }
 function hurt(damage=1){
  if(P.safe>0)return;
- P.hp-=damage;P.safe=.5;combo=0;fever=0;shake=18;flash=.7;stop=0;boom(P.x,P.y,'#ff3d81',40);sfx(160,40,.4,'square',.16);
+ P.hp-=damage*(U?.damageTakenMult||1);P.safe=.5;combo=0;fever=0;shake=18;flash=.7;stop=0;boom(P.x,P.y,'#ff3d81',40);sfx(160,40,.4,'square',.16);
  if(P.hp<=0){
   state='over';$('pauseBtn').style.display='none';overAt=performance.now();submit();const rec=score>best;
   if(rec){best=score;try{localStorage.setItem('flashBest',best)}catch(e){}}
@@ -389,7 +437,6 @@ function update(dt){
  brCacheSweep-=dt;
  if(mapMode==='backrooms'&&brCacheSweep<=0){brCacheSweep=10;for(const [key,data] of brTileCache){const [gx,gy]=key.split(',').map(Number),cx=gx*420+210,cy=gy*420+210;if(time-data.last>120&&Math.hypot(cx-P.x,cy-P.y)>1800)brTileCache.delete(key);}}
 
- if(bossRewardPending){bossRewardPending=false;augment(true);return;}
  
  if(!P.dash&&P.swing<=0&&!(P.sw>0))P.en=Math.min(U.max,P.en+dt*(fever>0?2.4:sel===2?1.1:sel===1?1.4:1.2)*U.regen*U.levelRegen);
  
@@ -448,7 +495,7 @@ function update(dt){
   if(Math.hypot(P.x-P.tx,P.y-P.ty)<Math.max(8,step)&&(!P.brPlayerPath||P.brPlayerPathI>=P.brPlayerPath.length-1)){const finalPos=mapMode==='backrooms'?backroomSafePoint(P.tx,P.ty,10.5):{x:P.tx,y:P.ty};P.x=finalPos.x;P.y=finalPos.y;P.brPlayerPath=null;
    if(sel===2){
     if(P.tetoPhase==='approach'){
-     const radius=62+U.wide;const canSee=f=>mapMode!=='backrooms'||backroomLineClear(P.x,P.y,f.x,f.y,8,backroomWalls());const first=foes.filter(f=>f.hp>0&&f.warn<=0&&tetoTargetOnScreen(f)&&canSee(f)).sort((a,b)=>Math.hypot(a.x-P.x,a.y-P.y)-Math.hypot(b.x-P.x,b.y-P.y))[0];
+     const radius=(62+U.wide)*U.drillSize;const canSee=f=>mapMode!=='backrooms'||backroomLineClear(P.x,P.y,f.x,f.y,8,backroomWalls());const first=foes.filter(f=>f.hp>0&&f.warn<=0&&tetoTargetOnScreen(f)&&canSee(f)).sort((a,b)=>Math.hypot(a.x-P.x,a.y-P.y)-Math.hypot(b.x-P.x,b.y-P.y))[0];
      rings.push({x:P.x,y:P.y,r:radius,l:.45,c:'#eafffd'});
      if(first){P.tetoFirstDistance=Math.hypot(first.x-P.x,first.y-P.y);P.tetoPhase='attack';P.tetoTarget=first.id;setTetoDestination(first.x,first.y);}
      else{P.tetoPhase='return';setTetoDestination(P.drillDestination[0],P.drillDestination[1]);}
@@ -460,7 +507,7 @@ function update(dt){
      else{P.tetoPhase='return';P.tetoTarget=null;P.tx=P.drillDestination[0];P.ty=P.drillDestination[1];}
     }else{P.dash=false;P.tetoPhase=null;P.tetoTarget=null;P.drillDestination=null;sfx(720,260,.18,'triangle',.14);}
    }else{
-    P.dash=false;if(sel===1)P.safe=Math.max(P.safe,.2);cuts.forEach(c=>c.live=0);
+    P.dash=false;if(sel===1)P.safe=Math.max(P.safe,.2+U.emergency);cuts.forEach(c=>c.live=0);
    }
    for(const f of foes)if(f.type==3&&f.hp>0){const d=Math.hypot(P.x-f.x,P.y-f.y)||1;if(d<f.r+16){P.x=f.x+(d>1?(P.x-f.x)/d:0)*(f.r+18);P.y=f.y+(d>1?(P.y-f.y)/d:1)*(f.r+18);P.safe=Math.max(P.safe,.3)}}
    if(sel===1){sweep();P.sw=.28*Math.min(1,U.twin)}if(U.shock)blast(U.shock,'#eafffd');if(!P.dash&&P.next){const n=P.next;P.next=null;dash(...n)}
@@ -566,7 +613,7 @@ function hero(t){
   if(P.swing>0){const R=sweepR(),a=(1-P.swing/.25)*TAU;part(IMG.mt,P.x,P.y,a,R,1);part(IMG.mt,P.x,P.y,a+Math.PI,R,-1)}
   head(IMG.m);
  }else if(sel==2){
-  if(P.dash){const a=Math.atan2(P.ty-P.y,P.tx-P.x);part(IMG.tt,P.x,P.y,a,58,1);}
+  if(P.dash){const a=Math.atan2(P.ty-P.y,P.tx-P.x);part(IMG.tt,P.x,P.y,a,58*U.drillSize,1);}
   head(IMG.t);
  }else{g.shadowColor='#21e6d8';g.shadowBlur=20;g.fillStyle='#eafffd';poly(P.x,P.y,12,4,t*(P.dash?30:3));g.fill()}
  g.restore();
@@ -601,7 +648,7 @@ function draw(t){
   }
    const mh=f.max||(f.type==2?2:1),bw=f.type==3?64:34,bh=5,bx=f.x-bw/2,by=f.y-f.r-13;g.globalCompositeOperation='source-over';g.fillStyle='#ffffff55';g.fillRect(bx,by,bw,bh);g.fillStyle=f.type==3?'#ff5a36':'#ff3d81';g.fillRect(bx,by,bw*clamp(f.hp/mh,0,1),bh);g.font="10px sans-serif";g.textAlign='center';g.fillStyle='#eafffd';g.fillText(`${Math.max(0,Math.round(f.hp))}/${Math.round(mh)}`,f.x,by-3);g.globalCompositeOperation='lighter';
  }
- for(const d of drills)part(IMG.tt,d.x,d.y,d.a,42,1);
+ for(const d of drills)part(IMG.tt,d.x,d.y,d.a,42*U.drillSize,1);
  for(const h of hearts){g.save();g.translate(h.x,h.y+Math.sin(t*5+h.age)*4);g.fillStyle='#ff5d8f';g.font='bold 23px sans-serif';g.textAlign='center';g.fillText('♥',0,8);g.restore()}
  for(const s of shots){line(s.x-s.vx*.08,s.y-s.vy*.08,s.x,s.y,s.mine?'#21e6d8':'#ffd23f',s.mine?7:5)}
  for(const c of cuts){const w=(fever>0?30:12)*c.l;if(c.tetoTrail){line(c.x,c.y,c.x2,c.y2,`rgba(255,255,255,${c.l*.3})`,w*1.5);line(c.x,c.y,c.x2,c.y2,`rgba(255,255,255,${c.l})`,w*.55)}else{line(c.x,c.y,c.x2,c.y2,`rgba(33,230,216,${c.l*.6})`,w);line(c.x,c.y,c.x2,c.y2,`rgba(255,255,255,${c.l})`,w*.3)}}
