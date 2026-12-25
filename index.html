@@ -580,6 +580,11 @@ function draw(t){
  if(state=='play'&&bossGateNotice>0){g.save();g.globalCompositeOperation='source-over';g.textAlign='center';g.font="bold 20px 'Black Han Sans'";g.fillStyle='#fff0a0';g.shadowColor='#000';g.shadowBlur=5;g.fillText('백룸 어딘가에 보스방이 나타났다!',W/2,135);g.restore();}
  if(state=='play')for(let i=0;i<U.max;i++){g.fillStyle='#ffffff30';g.fillRect(P.x-U.max*7+1+i*14,P.y+26,12,5);g.fillStyle=P.en>=i+1?'#21e6d8':'#ff3d81';g.fillRect(P.x-U.max*7+1+i*14,P.y+26,12*clamp(P.en-i,0,1),5)}
  g.restore();
+ // 백룸 플레이 화면에 은은한 어두운 톤을 더해 분위기를 차분하게 만든다. HUD는 밝기를 유지한다.
+ if(mapMode==='backrooms'&&state!=='menu'){
+  g.save();g.setTransform(S,0,0,S,0,0);g.globalCompositeOperation='source-over';
+  g.fillStyle='rgba(18,14,8,0.16)';g.fillRect(0,0,W,H);g.restore();
+ }
  if(state!='menu'){
   g.textAlign='left';text(score,16,40,30,'#eafffd');
   g.textAlign='center';text(`${Math.floor(time/60)}:${String(Math.floor(time%60)).padStart(2,'0')}`,W/2,34,24,'#eafffd');text(`경험치 ${killXP}/${xpNeed}`,W/2,57,15,'#eafffd');g.fillStyle='#ffffff40';g.fillRect(W/2-105,64,210,13);g.fillStyle='#21e6d8';g.fillRect(W/2-105,64,210*clamp(killXP/xpNeed,0,1),13);g.strokeStyle='#eafffd';g.lineWidth=2;g.strokeRect(W/2-105,64,210,13);text(`Lv.${augmentLevel}`,W/2+145,75,13,'#eafffd');
