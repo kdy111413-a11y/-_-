@@ -49,18 +49,19 @@ input{display:none}
 </div>
 <script>
 const $=id=>document.getElementById(id),cv=$('c');let g=cv.getContext('2d');const TAU=Math.PI*2,TETO_SELECT_DIAMETER=700,TETO_BOUNCE_RANGE=260;
-let bossAt,bossN,bossRoom=null,bossGate=null,bossGateTimer=75,bossGateLife=0,bossGateNotice=0,brTileCache=new Map(),brCacheSweep=0,foeId=0,hearts=[],heartSpawnT=6,drills=[],nextLevelAt=45,levelStartAt=0,bossRewardPending=false,W=520,cam={x:0,y:0},U,nextAug,H=700,S=1,state='menu',mapMode='normal',P,foes=[],shots=[],fx=[],rings=[],cuts=[],ghosts=[],score=0,combo=0,comboT=0,fever=0,time=0,spawnT=0,stop=0,shake=0,flash=0,dashId=0,best=0,ac,overAt=0,killXP=0,augmentLevel=0,xpNeed=8,refundStep=0;
+let bossAt,bossN,bossRoom=null,bossGate=null,bossGateTimer=75,bossGateLife=0,bossGateNotice=0,brTileCache=new Map(),brCacheSweep=0,brVisibleKey='',brVisibleWalls=[],foeId=0,hearts=[],heartSpawnT=6,drills=[],nextLevelAt=45,levelStartAt=0,bossRewardPending=false,W=520,cam={x:0,y:0},U,nextAug,H=700,S=1,state='menu',mapMode='normal',P,foes=[],shots=[],fx=[],rings=[],cuts=[],ghosts=[],score=0,combo=0,comboT=0,fever=0,time=0,spawnT=0,stop=0,shake=0,flash=0,dashId=0,best=0,ac,overAt=0,killXP=0,augmentLevel=0,xpNeed=8,refundStep=0;
 try{best=+localStorage.getItem('flashBest')||0}catch(e){}
 
 const rnd=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function backroomWalls(){
- const size=560,x0=Math.floor((cam.x-850)/size),x1=Math.floor((cam.x+W+850)/size),y0=Math.floor((cam.y-850)/size),y1=Math.floor((cam.y+H+850)/size),out=[];
+ const size=560,x0=Math.floor((cam.x-850)/size),x1=Math.floor((cam.x+W+850)/size),y0=Math.floor((cam.y-850)/size),y1=Math.floor((cam.y+H+850)/size),gateKey=bossGate?Math.floor(bossGate.x/size)+','+Math.floor(bossGate.y/size):'-',cacheKey=[x0,x1,y0,y1,gateKey].join(':');
+ if(cacheKey===brVisibleKey)return brVisibleWalls;
+ const out=[];
  const tile=(gx,gy)=>{
   const key=gx+','+gy;let data=brTileCache.get(key);if(data){data.last=time;return data.walls;}
   let seed=Math.abs(Math.sin(gx*127.1+gy*311.7)*43758.5453);const rand=()=>{seed=(seed*9301+49297)%233280;return seed/233280};
   const ox=gx*size,oy=gy*size,walls=[];
   // 각 타일 가장자리에는 통로를 남겨 이웃 타일과 자연스럽게 연결한다.
-  const corridors=[{x:rand()*size,y:0,w:90+rand()*65,h:110},{x:0,y:rand()*size,w:110,h:90+rand()*65}];
   for(let i=0;i<7;i++){
    const horizontal=rand()>.46,len=100+rand()*245,th=15+rand()*9;
    let x=30+rand()*(size-len-60),y=30+rand()*(size-th-60);
@@ -76,6 +77,7 @@ function backroomWalls(){
   if(bossGate&&Math.hypot(ox+280-bossGate.x,oy+280-bossGate.y)<410)continue;
   out.push(...tile(gx,gy));
  }
+ brVisibleKey=cacheKey;brVisibleWalls=out;
  return out;
 }
 function circleHitsWall(x,y,r,wall){
@@ -165,10 +167,10 @@ function backroomNextStep(f){
  return f.brPath[f.brPathI]||null;
 }
 function drawBackroomWalls(){
- const walls=backroomWalls();
+ const walls=backroomWalls();g.save();g.globalCompositeOperation='source-over';
  for(const w of walls){
   const hidden=P&&P.x+12>w.x&&P.x-12<w.x+w.w&&P.y+12>w.y&&P.y-12<w.y+w.h;
-  g.save();g.globalCompositeOperation='source-over';g.globalAlpha=hidden ? .42 : 1;
+  g.globalAlpha=hidden ? .42 : 1;
   g.fillStyle='#33280e';g.fillRect(w.x-5,w.y-4,w.w+10,w.h+9);
   g.fillStyle='#b5a044';g.fillRect(w.x,w.y,w.w,w.h);
   g.fillStyle='#d5c45a';g.fillRect(w.x+3,w.y+2,Math.max(0,w.w-6),Math.max(0,w.h-5));
@@ -181,8 +183,8 @@ function drawBackroomWalls(){
    for(let y=w.y+10;y<w.y+w.h-8;y+=17){g.strokeStyle='#95813b';g.lineWidth=1;g.beginPath();g.moveTo(w.x+3,y);g.lineTo(w.x+w.w-3,y);g.stroke()}
    g.fillStyle='#fff5ad';g.shadowColor='#fff4a0';g.shadowBlur=16;g.fillRect(w.x-3,w.y+w.h*.42,5,Math.min(58,w.h*.18));g.shadowBlur=0;
   }
-  g.restore();
  }
+ g.globalAlpha=1;g.restore();
 }
 
 function resize(){const d=Math.min(1.5,devicePixelRatio||1);cv.width=cv.clientWidth*d;cv.height=cv.clientHeight*d;S=Math.min(cv.width,cv.height)/520;W=cv.width/S;H=cv.height/S}
@@ -197,7 +199,7 @@ function start(){
  P={x:200,y:H/2,tx:200,ty:H/2,dash:false,safe:0,hp:20,maxHp:20,next:null,en:3,cd:0,swing:0,stun:0,side:1,a:0,charge:-1,px:200,py:0,ux:0,uy:-1};
  cam={x:P.x-W/2,y:P.y-H/2};U={max:3,regen:1,wide:0,refund:.2,shock:0,R:0,twin:0,dist:0,drillBounces:0,boom:0,damageMult:1,drillBoom:0,hairSlow:0,moveSpeed:1,missile:0,levelRegen:1,atk:sel===1?8:sel===2?8:10,lv:{}};killXP=0;augmentLevel=0;xpNeed=8;refundStep=0;nextLevelAt=rnd(30,60);levelStartAt=0;bossRewardPending=false;
  if(!sel){U.max=P.en=4;U.wide=6;U.regen=1.15}
- bossAt=Infinity;bossN=1;bossRoom=null;bossGate=null;bossGateTimer=65;bossGateLife=0;bossGateNotice=0;brTileCache.clear();brCacheSweep=0;
+ bossAt=Infinity;bossN=1;bossRoom=null;bossGate=null;bossGateTimer=65;bossGateLife=0;bossGateNotice=0;brTileCache.clear();brCacheSweep=0;brVisibleKey='';brVisibleWalls=[];
  foes=[];foeId=0;hearts=[];heartSpawnT=rnd(5,8);drills=[];shots=[];fx=[];rings=[];cuts=[];ghosts=[];score=combo=comboT=fever=time=0;spawnT=.3;
  state='play';$('menu').style.display='none';$('pauseBtn').style.display='block';$('pausePanel').style.display='none';sfx(200,900,.3);
 }
@@ -389,9 +391,10 @@ function update(dt){
   if(f.type==1&&(f.cd-=dt)<0){f.cd=2;const tier=Math.min(10,Math.floor(time/60));shots.push({x:f.x,y:f.y,vx:dx/d*250,vy:dy/d*250,damage:Math.round(4*Math.pow(1.08,tier))})}
   if(!P.dash&&d<f.r+7){const tier=Math.min(10,Math.floor(time/60)),baseDamage=f.type==3?9:f.type==2?5:4,earlyDamage=time<120?.65:1;hurt(Math.max(1,Math.round(baseDamage*earlyDamage*Math.pow(1.08,tier))));}
  }
+ const projectileWalls=mapMode==='backrooms'?backroomWalls():null;
  for(const s of shots){
   const ox=s.x,oy=s.y;s.x+=s.vx*dt;s.y+=s.vy*dt;
-  if(mapMode==='backrooms'&&!s.mine){const walls=backroomWalls(),n=Math.max(1,Math.ceil(Math.hypot(s.x-ox,s.y-oy)/5));let hitWall=false;for(let j=1;j<=n;j++){const q=j/n;if(backroomBlocked(ox+(s.x-ox)*q,oy+(s.y-oy)*q,2,walls)){hitWall=true;break;}}if(hitWall){s.x=-1e9;continue;}}
+  if(mapMode==='backrooms'&&!s.mine){const walls=projectileWalls,n=Math.max(1,Math.ceil(Math.hypot(s.x-ox,s.y-oy)/5));let hitWall=false;for(let j=1;j<=n;j++){const q=j/n;if(backroomBlocked(ox+(s.x-ox)*q,oy+(s.y-oy)*q,2,walls)){hitWall=true;break;}}if(hitWall){s.x=-1e9;continue;}}
   if(s.mine){const target=foes.find(f=>f.id===s.targetId&&f.warn<=0&&f.hp>0);if(!target){s.x=-1e9;continue;}const dx=target.x-s.x,dy=target.y-s.y,d=Math.hypot(dx,dy)||1,step=420*dt;s.x+=dx/d*step;s.y+=dy/d*step;if(d<target.r+10){dashId++;strike(target,s.damageMult||.5,true);s.x=-1e9}continue}
   const d=Math.hypot(s.x-P.x,s.y-P.y);
   if(d<11&&!P.dash){hurt(s.damage||3);s.x=-1e9}
