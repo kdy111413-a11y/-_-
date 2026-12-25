@@ -508,7 +508,7 @@ const BR_MOBS=BR_MOB_DATA.map(src=>{const im=new Image();im.src='data:image/png;
 function drawBackroomMob(f,t){
  const im=BR_MOBS[f.type];if(!im||!im.complete||!im.naturalWidth)return false;
  // 각 프레임의 투명 여백을 개별 검출해 실제 몬스터 부분만 그린다.
- const frames=7,cellW=im.naturalWidth/frames,cellH=im.naturalHeight;
+ const frames=6,cellW=im.naturalWidth/7,cellH=im.naturalHeight;
  if(!im._frameBounds){
   const cv=document.createElement('canvas');cv.width=im.naturalWidth;cv.height=im.naturalHeight;
   const cx=cv.getContext('2d',{willReadFrequently:true});cx.drawImage(im,0,0);
