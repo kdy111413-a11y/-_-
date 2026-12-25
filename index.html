@@ -74,7 +74,7 @@ function backroomWalls(){
   let inext=0,inextp=21;
   const rand=()=>{if(++inext>=56)inext=1;if(++inextp>=56)inextp=1;let n=seedArray[inext]-seedArray[inextp];if(n===MBIG)n--;if(n<0)n+=MBIG;seedArray[inext]=n;return n/MBIG;};
   const ox=gx*size,oy=gy*size,walls=[];
-  const gridWidth=2,gridHeight=2,cellSpacing=410,wallThickness=14,wallLength=160,branchChance=.7;
+  const gridWidth=2,gridHeight=2,cellSpacing=410,wallThickness=14,wallLength=120,branchChance=.45;
   const offsetX=(gridWidth-1)*cellSpacing*.5,offsetY=(gridHeight-1)*cellSpacing*.5;
   const add=(x,y,w,h)=>walls.push({x,y,w,h});
   for(let x=0;x<gridWidth;x++)for(let y=0;y<gridHeight;y++){
@@ -84,14 +84,25 @@ function backroomWalls(){
       Math.hypot(nx,ny)<35 ||
       Math.hypot(ox+nx-200,oy+ny-280)<42
    ))continue;
-   const up=rand()<branchChance,down=rand()<branchChance,left=rand()<branchChance,right=rand()<branchChance;
-   if(!up&&!down&&!left&&!right)continue;
+   // 한 지점에서 최대 두 방향만 뻗고, 반드시 ㄱ자 형태로 만든다.
+   // 반대 방향으로 길게 이어지는 벽과 사방을 둘러싸는 배치를 방지한다.
+   const dirs=[[0,-1],[0,1],[-1,0],[1,0]].filter(()=>rand()<branchChance);
+   let chosen=[];
+   if(dirs.length){
+    const first=dirs[Math.floor(rand()*dirs.length)];
+    chosen=[first];
+    const perpendicular=dirs.filter(d=>d[0]*first[0]+d[1]*first[1]===0);
+    if(perpendicular.length&&rand()<.55)chosen.push(perpendicular[Math.floor(rand()*perpendicular.length)]);
+   }
+   if(!chosen.length)continue;
    const cx=ox+nx,cy=oy+ny;
    add(cx-wallThickness/2,cy-wallThickness/2,wallThickness,wallThickness);
-   if(up)add(cx-wallThickness/2,cy,wallThickness,wallLength);
-   if(down)add(cx-wallThickness/2,cy-wallLength,wallThickness,wallLength);
-   if(left)add(cx-wallLength,cy-wallThickness/2,wallLength,wallThickness);
-   if(right)add(cx,cy-wallThickness/2,wallLength,wallThickness);
+   for(const [dx,dy] of chosen){
+    if(dx<0)add(cx-wallLength,cy-wallThickness/2,wallLength,wallThickness);
+    if(dx>0)add(cx,cy-wallThickness/2,wallLength,wallThickness);
+    if(dy<0)add(cx-wallThickness/2,cy-wallLength,wallThickness,wallLength);
+    if(dy>0)add(cx-wallThickness/2,cy,wallThickness,wallLength);
+   }
   }
   const tileData={walls,last:time};brTileCache.set(key,tileData);return walls;
  };
@@ -105,7 +116,7 @@ function backroomWalls(){
   }
  }
  if(bossRoom&&!bossRoom.cleared){
-  const r=bossRoom,t=18,gap=104,midX=r.x+r.w/2,midY=r.y+r.h/2;
+  const r=bossRoom,t=22,gap=150,midX=r.x+r.w/2,midY=r.y+r.h/2;
   out.push(
    {x:r.x,y:r.y,w:r.w/2-gap/2,h:t},{x:midX+gap/2,y:r.y,w:r.w/2-gap/2,h:t},
    {x:r.x,y:r.y+r.h-t,w:r.w/2-gap/2,h:t},{x:midX+gap/2,y:r.y+r.h-t,w:r.w/2-gap/2,h:t},
@@ -347,9 +358,9 @@ function update(dt){
  if(mapMode==='backrooms'&&!bossRoom){
   bossGateTimer-=dt;
   if(!bossRoom&&bossGateTimer<=0){
-   const a=rnd(0,TAU),dist=Math.max(W,H)*.95+560;
+   const a=rnd(0,TAU),dist=Math.max(W,H)*.78+420;
    const cx=P.x+Math.cos(a)*dist,cy=P.y+Math.sin(a)*dist;
-   bossRoom={active:false,cleared:false,x:cx-300,y:cy-300,w:600,h:600};
+   bossRoom={active:false,cleared:false,x:cx-350,y:cy-350,w:700,h:700};
    bossGateNotice=7;brVisibleKey='';brVisibleWalls=[];
   }
   if(bossGateNotice>0)bossGateNotice-=dt;
