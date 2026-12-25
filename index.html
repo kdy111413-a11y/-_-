@@ -71,7 +71,7 @@ function start(){
 function dash(x,y,autoTeto=false,finalDestination=null){
  if(P.dash){P.next=[x,y,autoTeto,finalDestination];return}
  const dx=x-P.x,dy=y-P.y,d=Math.hypot(dx,dy);if(d<8)return;
- const consumesAttack=true;if(P.en<1){sfx(120,80,.08,'square',.08);return}
+ const consumesAttack=true;if(P.en<1){sfx(900,520,.025,'square',.07);sfx(620,360,.035,'square',.06);return}
  P.en--;const dashLen=sel===2?d:(sel?clamp(d,110,[0,200,240][sel]+U.dist+(fever>0?80:0)):Math.max(d,110));const endX=P.x+dx/d*dashLen,endY=P.y+dy/d*dashLen;if(sel===2){P.tetoHit=[];P.tetoPhase='approach';P.tetoTarget=null;P.tetoLastTarget=null;P.tetoFirstDistance=0;}go(dx/d,dy/d,dashLen);if(sel===2){P.drillDestination=finalDestination?[finalDestination[0],finalDestination[1]]:[P.tx,P.ty];P.tx=P.drillDestination[0];P.ty=P.drillDestination[1];}
 }
 function go(ux,uy,len){
