@@ -128,8 +128,8 @@ function segDist(px,py,ax,ay,bx,by){
 }
 function spawn(){
  let x,y;const a=rnd(0,TAU),r=rnd(170,Math.max(320,Math.max(W,H)*.55));x=P.x+Math.cos(a)*r;y=P.y+Math.sin(a)*r;
- const k=Math.random(),type=time>35&&k<.15?2:time>12&&k<.4?1:0;
- const tier=Math.min(10,Math.floor(time/60)),baseHp=type==2?24:type==1?16:8,hp=Math.round(baseHp*Math.pow(1.2,tier));foes.push({id:++foeId,x,y,type,hp,max:hp,r:[13,15,22][type],warn:.6,cd:rnd(1,2),rot:0,hit:0});
+ const k=Math.random(),type=time>=120&&k<.4?1:time>35&&k<.15?2:0;
+ const tier=Math.min(10,Math.floor(time/60)),baseHp=type==2?24:type==1?16:8,earlyHp=time<120?.75:1,hp=Math.round(baseHp*earlyHp*Math.pow(1.2,tier));foes.push({id:++foeId,x,y,type,hp,max:hp,r:[13,15,22][type],warn:.6,cd:rnd(1,2),rot:0,hit:0});
 }
 function hurt(damage=1){
  if(P.safe>0)return;
@@ -214,7 +214,7 @@ function update(dt){
    for(let i=0;i<(f.n%2?10+bossN:3);i++){const a=f.n%2?i*TAU/(10+bossN):aim+(i-1)*.25,sp=f.n%2?150:220,tier=Math.min(10,Math.floor(time/60));shots.push({x:f.x,y:f.y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,damage:Math.round((f.n%2?5:4)*Math.pow(1.08,tier))})}
   }
   if(f.type==1&&(f.cd-=dt)<0){f.cd=2;const tier=Math.min(10,Math.floor(time/60));shots.push({x:f.x,y:f.y,vx:dx/d*250,vy:dy/d*250,damage:Math.round(4*Math.pow(1.08,tier))})}
-  if(!P.dash&&d<f.r+7){const tier=Math.min(10,Math.floor(time/60)),baseDamage=f.type==3?9:f.type==2?5:4;hurt(Math.round(baseDamage*Math.pow(1.08,tier)));}
+  if(!P.dash&&d<f.r+7){const tier=Math.min(10,Math.floor(time/60)),baseDamage=f.type==3?9:f.type==2?5:4,earlyDamage=time<120?.65:1;hurt(Math.max(1,Math.round(baseDamage*earlyDamage*Math.pow(1.08,tier))));}
  }
  for(const s of shots){
   s.x+=s.vx*dt;s.y+=s.vy*dt;
