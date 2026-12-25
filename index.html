@@ -74,7 +74,7 @@ function backroomWalls(){
   let inext=0,inextp=21;
   const rand=()=>{if(++inext>=56)inext=1;if(++inextp>=56)inextp=1;let n=seedArray[inext]-seedArray[inextp];if(n===MBIG)n--;if(n<0)n+=MBIG;seedArray[inext]=n;return n/MBIG;};
   const ox=gx*size,oy=gy*size,walls=[];
-  const gridWidth=2,gridHeight=2,cellSpacing=410,wallThickness=14,wallLength=120,branchChance=.45;
+  const gridWidth=2,gridHeight=2,cellSpacing=410,wallThickness=14,branchChance=.52;
   const offsetX=(gridWidth-1)*cellSpacing*.5,offsetY=(gridHeight-1)*cellSpacing*.5;
   const add=(x,y,w,h)=>walls.push({x,y,w,h});
   for(let x=0;x<gridWidth;x++)for(let y=0;y<gridHeight;y++){
@@ -98,10 +98,12 @@ function backroomWalls(){
    const cx=ox+nx,cy=oy+ny;
    add(cx-wallThickness/2,cy-wallThickness/2,wallThickness,wallThickness);
    for(const [dx,dy] of chosen){
-    if(dx<0)add(cx-wallLength,cy-wallThickness/2,wallLength,wallThickness);
-    if(dx>0)add(cx,cy-wallThickness/2,wallLength,wallThickness);
-    if(dy<0)add(cx-wallThickness/2,cy-wallLength,wallThickness,wallLength);
-    if(dy>0)add(cx-wallThickness/2,cy,wallThickness,wallLength);
+    // 길이와 끝점을 조금씩 흔들어 인접 벽이 자연스럽게 이어지거나 좁은 틈을 남기게 한다.
+    const armLength=165+rand()*45;
+    if(dx<0)add(cx-armLength,cy-wallThickness/2,armLength,wallThickness);
+    if(dx>0)add(cx,cy-wallThickness/2,armLength,wallThickness);
+    if(dy<0)add(cx-wallThickness/2,cy-armLength,wallThickness,armLength);
+    if(dy>0)add(cx-wallThickness/2,cy,wallThickness,armLength);
    }
   }
   const tileData={walls,last:time};brTileCache.set(key,tileData);return walls;
