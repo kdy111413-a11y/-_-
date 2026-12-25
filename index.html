@@ -398,7 +398,7 @@ function update(dt){
  if(P.dash){
   const ox=P.x,oy=P.y;let tx=P.tx,ty=P.ty;const step=2000*dt*U.moveSpeed;
   if(sel===2)P.safe=Math.max(P.safe,.08);
-  if(sel===2&&P.tetoPhase==='attack'){const target=foes.find(f=>f.id===P.tetoTarget&&f.hp>0&&f.warn<=0);if(target){P.tx=target.x;P.ty=target.y;}else{const next=P.tetoHit.length<3+U.drillBounces?(foes.filter(f=>f.hp>0&&f.warn<=0&&!P.tetoHit.includes(f.id)&&true).sort((a,b)=>Math.hypot(a.x-P.x,a.y-P.y)-Math.hypot(b.x-P.x,b.y-P.y))[0]||foes.find(f=>f.id===P.tetoLastTarget&&f.hp>0&&f.warn<=0)):null;if(next){P.tetoTarget=next.id;setTetoDestination(next.x,next.y);}else{P.tetoPhase='return';P.tetoTarget=null;P.tx=P.drillDestination[0];P.ty=P.drillDestination[1];}}}
+  if(sel===2&&P.tetoPhase==='attack'){const target=foes.find(f=>f.id===P.tetoTarget&&f.hp>0&&f.warn<=0);if(target){P.tx=target.x;P.ty=target.y;}else{const next=P.tetoHit.length<3+U.drillBounces?(foes.filter(f=>f.hp>0&&f.warn<=0&&!P.tetoHit.includes(f.id)&&true).sort((a,b)=>Math.hypot(a.x-P.x,a.y-P.y)-Math.hypot(b.x-P.x,b.y-P.y))[0]||foes.find(f=>f.id===P.tetoLastTarget&&f.hp>0&&f.warn<=0)):null;if(next){P.tetoTarget=next.id;setTetoDestination(next.x,next.y);}else{P.tetoPhase='return';P.tetoTarget=null;P.tx=P.drillDestination[0];P.ty=P.drillDestination[1];P.brPlayerPath=null;P.brPlayerPathI=0;}}}
   const dx=P.tx-ox,dy=P.ty-oy,d=Math.hypot(dx,dy);
   let mx=d?dx/d:0,my=d?dy/d:0;
   if(mapMode==='backrooms'&&P.brPlayerPath&&P.brPlayerPath.length){
@@ -407,7 +407,10 @@ function update(dt){
   }
   const moveLen=Math.min(d,step);
   let moved;
-  if(mapMode==='backrooms'&&P.brPlayerPath&&P.brPlayerPath.length){
+  if(sel===2&&P.tetoPhase==='return'){
+   // 테토가 원래 위치로 복귀할 때는 벽 충돌과 경로 탐색을 무시한다.
+   moved={x:ox+mx*moveLen,y:oy+my*moveLen,blocked:false};
+  }else if(mapMode==='backrooms'&&P.brPlayerPath&&P.brPlayerPath.length){
    moved=backroomMove(ox,oy,mx*moveLen,my*moveLen,12);
   }else if(mapMode==='backrooms'){
    const walls=backroomWalls(),nx=ox+mx*moveLen,ny=oy+my*moveLen;
