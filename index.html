@@ -54,7 +54,7 @@ try{best=+localStorage.getItem('flashBest')||0}catch(e){}
 
 const rnd=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function backroomWalls(){
- const size=560,x0=Math.floor((cam.x-850)/size),x1=Math.floor((cam.x+W+850)/size),y0=Math.floor((cam.y-850)/size),y1=Math.floor((cam.y+H+850)/size);
+ const size=420,x0=Math.floor((cam.x-850)/size),x1=Math.floor((cam.x+W+850)/size),y0=Math.floor((cam.y-850)/size),y1=Math.floor((cam.y+H+850)/size);
  const gateKey=bossGate?Math.floor(bossGate.x/size)+','+Math.floor(bossGate.y/size):'-';
  const roomKey=bossRoom?[Math.round(bossRoom.x)+','+Math.round(bossRoom.y)+','+bossRoom.w+','+bossRoom.h]:'-';
  const cacheKey=[x0,x1,y0,y1,gateKey,roomKey].join(':');
@@ -363,7 +363,7 @@ function update(dt){
   if(bossGateNotice>0)bossGateNotice-=dt;
  }
  brCacheSweep-=dt;
- if(mapMode==='backrooms'&&brCacheSweep<=0){brCacheSweep=10;for(const [key,data] of brTileCache){const [gx,gy]=key.split(',').map(Number),cx=gx*560+280,cy=gy*560+280;if(time-data.last>120&&Math.hypot(cx-P.x,cy-P.y)>1800)brTileCache.delete(key);}}
+ if(mapMode==='backrooms'&&brCacheSweep<=0){brCacheSweep=10;for(const [key,data] of brTileCache){const [gx,gy]=key.split(',').map(Number),cx=gx*420+210,cy=gy*420+210;if(time-data.last>120&&Math.hypot(cx-P.x,cy-P.y)>1800)brTileCache.delete(key);}}
 
  if(bossRewardPending){bossRewardPending=false;augment(true);return;}
  
