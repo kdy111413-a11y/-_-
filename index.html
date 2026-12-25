@@ -49,7 +49,7 @@ input{display:none}
 </div>
 <script>
 const $=id=>document.getElementById(id),cv=$('c');let g=cv.getContext('2d');const TAU=Math.PI*2,TETO_SELECT_DIAMETER=700,TETO_BOUNCE_RANGE=260;
-let bossAt,bossN,foeId=0,hearts=[],heartSpawnT=6,drills=[],nextLevelAt=45,bossRewardPending=false,W=520,cam={x:0,y:0},U,nextAug,H=700,S=1,state='menu',P,foes=[],shots=[],fx=[],rings=[],cuts=[],ghosts=[],score=0,combo=0,comboT=0,fever=0,time=0,spawnT=0,stop=0,shake=0,flash=0,dashId=0,best=0,ac,overAt=0,killXP=0,augmentLevel=0,xpNeed=8,refundStep=0;
+let bossAt,bossN,foeId=0,hearts=[],heartSpawnT=6,drills=[],nextLevelAt=45,levelStartAt=0,bossRewardPending=false,W=520,cam={x:0,y:0},U,nextAug,H=700,S=1,state='menu',P,foes=[],shots=[],fx=[],rings=[],cuts=[],ghosts=[],score=0,combo=0,comboT=0,fever=0,time=0,spawnT=0,stop=0,shake=0,flash=0,dashId=0,best=0,ac,overAt=0,killXP=0,augmentLevel=0,xpNeed=8,refundStep=0;
 try{best=+localStorage.getItem('flashBest')||0}catch(e){}
 const rnd=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function resize(){const d=Math.min(1.5,devicePixelRatio||1);cv.width=cv.clientWidth*d;cv.height=cv.clientHeight*d;S=Math.min(cv.width,cv.height)/520;W=cv.width/S;H=cv.height/S}
@@ -62,7 +62,7 @@ function sfx(f,to,len,type='sawtooth',vol=.1){
 }
 function start(){
  P={x:200,y:H/2,tx:200,ty:H/2,dash:false,safe:0,hp:20,maxHp:20,next:null,en:3,cd:0,swing:0,stun:0,side:1,a:0,charge:-1,px:200,py:0,ux:0,uy:-1};
- cam={x:P.x-W/2,y:P.y-H/2};U={max:3,regen:1,wide:0,refund:.2,shock:0,R:0,twin:0,dist:0,drillBounces:0,boom:0,damageMult:1,drillBoom:0,hairSlow:0,moveSpeed:1,missile:0,levelRegen:1,atk:sel===1?8:sel===2?8:10,lv:{}};killXP=0;augmentLevel=0;xpNeed=8;refundStep=0;nextLevelAt=rnd(30,60);bossRewardPending=false;
+ cam={x:P.x-W/2,y:P.y-H/2};U={max:3,regen:1,wide:0,refund:.2,shock:0,R:0,twin:0,dist:0,drillBounces:0,boom:0,damageMult:1,drillBoom:0,hairSlow:0,moveSpeed:1,missile:0,levelRegen:1,atk:sel===1?8:sel===2?8:10,lv:{}};killXP=0;augmentLevel=0;xpNeed=8;refundStep=0;nextLevelAt=rnd(30,60);levelStartAt=0;bossRewardPending=false;
  if(!sel){U.max=P.en=4;U.wide=6;U.regen=1.15}
  bossAt=45;bossN=1;
  foes=[];foeId=0;hearts=[];heartSpawnT=rnd(5,8);drills=[];shots=[];fx=[];rings=[];cuts=[];ghosts=[];score=combo=comboT=fever=time=0;spawnT=.3;
@@ -159,7 +159,7 @@ function update(dt){
  for(const h of hearts){h.age+=dt;const d=Math.hypot(P.x-h.x,P.y-h.y);if(d<25){P.hp=Math.min(P.maxHp,P.hp+10);h.gone=true;boom(h.x,h.y,'#ff5d8f',12,.5)}}hearts=hearts.filter(h=>!h.gone&&h.age<24);
  time+=dt;P.safe-=dt;P.swing-=dt;fever-=dt;comboT-=dt;if(comboT<=0)combo=0;
  if(bossRewardPending){bossRewardPending=false;augment(true);return;}
- if(time>=nextLevelAt&&!P.dash){augmentLevel++;U.atk*=1.06;P.maxHp+=2;P.hp=Math.min(P.maxHp,P.hp+2);if(augmentLevel%5===0)U.levelRegen*=1.05;nextLevelAt=time+rnd(30,60);augment();return;}
+ if(time>=nextLevelAt&&!P.dash){augmentLevel++;U.atk*=1.06;P.maxHp+=2;P.hp=Math.min(P.maxHp,P.hp+2);if(augmentLevel%5===0)U.levelRegen*=1.05;levelStartAt=time;nextLevelAt=time+rnd(30,60);augment();return;}
  if(!P.dash&&P.swing<=0&&!(P.sw>0))P.en=Math.min(U.max,P.en+dt*(fever>0?2.4:sel===2?1.1:sel===1?1.4:1.2)*U.regen*U.levelRegen);
  
  cam.x+=(P.x-W/2-cam.x)*Math.min(1,dt*8);cam.y+=(P.y-H/2-cam.y)*Math.min(1,dt*8);
@@ -190,7 +190,7 @@ function update(dt){
      else{P.tetoPhase='return';P.tx=P.drillDestination[0];P.ty=P.drillDestination[1];}
     }else if(P.tetoPhase==='attack'){
      const target=foes.find(f=>f.id===P.tetoTarget&&f.hp>0&&f.warn<=0);
-     if(target){const repeat=P.tetoHit.includes(target.id);strike(target,repeat?.5:1);P.tetoHit.push(target.id);P.tetoLastTarget=target.id;boom(target.x,target.y,'#ff3d81',12,.7);}
+     if(target){const repeat=P.tetoHit.includes(target.id);strike(target,repeat ? 0.5 : 1);P.tetoHit.push(target.id);P.tetoLastTarget=target.id;boom(target.x,target.y,'#ff3d81',12,.7);}
      const next=P.tetoHit.length<3+U.drillBounces?(foes.filter(f=>f.hp>0&&f.warn<=0&&!P.tetoHit.includes(f.id)&&true).sort((a,b)=>Math.hypot(a.x-P.x,a.y-P.y)-Math.hypot(b.x-P.x,b.y-P.y))[0]||foes.find(f=>f.id===P.tetoLastTarget&&f.hp>0&&f.warn<=0)):null;
      if(next){P.tetoTarget=next.id;P.tx=next.x;P.ty=next.y;sfx(580,950,.09,'triangle');}
      else{P.tetoPhase='return';P.tetoTarget=null;P.tx=P.drillDestination[0];P.ty=P.drillDestination[1];}
@@ -302,7 +302,7 @@ function draw(t){
  g.restore();
  if(state!='menu'){
   g.textAlign='left';text(score,16,40,30,'#eafffd');
-  g.textAlign='center';text(`${Math.floor(time/60)}:${String(Math.floor(time%60)).padStart(2,'0')}`,W/2,34,24,'#eafffd');text(`경험치`,W/2-65,57,11,'#21e6d8');g.fillStyle='#ffffff30';g.fillRect(W/2-48,47,112,10);g.fillStyle='#21e6d8';g.fillRect(W/2-48,47,112*clamp(killXP/xpNeed,0,1),10);text(`Lv.${augmentLevel}`,W/2+83,57,11,'#eafffd');
+  g.textAlign='center';text(`${Math.floor(time/60)}:${String(Math.floor(time%60)).padStart(2,'0')}`,W/2,34,24,'#eafffd');text(`경험치`,W/2-65,57,11,'#21e6d8');g.fillStyle='#ffffff30';g.fillRect(W/2-48,47,112,10);g.fillStyle='#21e6d8';g.fillRect(W/2-48,47,112*clamp((time-levelStartAt)/(nextLevelAt-levelStartAt),0,1),10);text(`Lv.${augmentLevel}`,W/2+83,57,11,'#eafffd');
   g.textAlign='left';text(`체력 ${Math.max(0,P.hp)}/${P.maxHp}`,16,68,17,'#ff3d81');g.fillStyle='#ffffff40';g.fillRect(16,76,140,8);g.fillStyle='#ff3d81';g.fillRect(16,76,140*clamp(P.hp/P.maxHp,0,1),8);
   g.textAlign='center';
   if(combo>1){text(combo+' 연속',W/2,80,26+Math.max(0,comboT-2)*60,'#ffd23f');g.fillStyle='#ffd23f';g.fillRect(W/2-comboT*25,90,comboT*50,4)}
