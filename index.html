@@ -92,10 +92,10 @@ function backroomWalls(){
   ];
   const motif=motifs[Math.floor(rand()*motifs.length)];
   const cx=ox+size/2,cy=oy+size/2;
-  const arm=155+rand()*42;
+  const arm=155;
   // 각 방향의 벽은 중앙에서 자연스럽게 이어지고, 길이는 방향별로 조금씩 달라진다.
   for(const [dx,dy] of motif){
-   const len=arm*(.82+rand()*.18);
+   const len=arm;
    if(dx<0)add(cx-len,cy-wallThickness/2,len+wallThickness/2,wallThickness);
    if(dx>0)add(cx-wallThickness/2,cy-wallThickness/2,len+wallThickness/2,wallThickness);
    if(dy<0)add(cx-wallThickness/2,cy-len,wallThickness,len+wallThickness/2);
