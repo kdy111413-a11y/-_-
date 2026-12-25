@@ -74,7 +74,7 @@ function backroomWalls(){
   let inext=0,inextp=21;
   const rand=()=>{if(++inext>=56)inext=1;if(++inextp>=56)inextp=1;let n=seedArray[inext]-seedArray[inextp];if(n===MBIG)n--;if(n<0)n+=MBIG;seedArray[inext]=n;return n/MBIG;};
   const ox=gx*size,oy=gy*size,walls=[];
-  const gridWidth=2,gridHeight=2,cellSpacing=350,wallThickness=4.2,wallLength=28,branchChance=.7;
+  const gridWidth=2,gridHeight=2,cellSpacing=350,wallThickness=4.2,wallLength=140,branchChance=.7;
   const offsetX=(gridWidth-1)*cellSpacing*.5,offsetY=(gridHeight-1)*cellSpacing*.5;
   const add=(x,y,w,h)=>walls.push({x,y,w,h});
   for(let x=0;x<gridWidth;x++)for(let y=0;y<gridHeight;y++){
