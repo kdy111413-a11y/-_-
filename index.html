@@ -113,32 +113,48 @@ function backroomMove(x,y,dx,dy,r,walls=null){
  p=backroomResolve(p.x,p.y,r,walls);
  return{x:p.x,y:p.y,blocked};
 }
-function backroomNextStep(f){
- const cell=40,sx=Math.floor(f.x/cell),sy=Math.floor(f.y/cell),tx=Math.floor(P.x/cell),ty=Math.floor(P.y/cell);
- if(!f.brPath||f.brPathT<=0||f.brTargetX!==tx||f.brTargetY!==ty){
-  f.brPathT=.38;f.brTargetX=tx;f.brTargetY=ty;
-  const minX=Math.min(sx,tx)-9,minY=Math.min(sy,ty)-9,maxX=Math.max(sx,tx)+9,maxY=Math.max(sy,ty)+9,w=maxX-minX+1,h=maxY-minY+1;
-  if(w>58||h>58){f.brPath=null;return null}
-  const total=w*h,start=(sy-minY)*w+(sx-minX),goal=(ty-minY)*w+(tx-minX),prev=new Int32Array(total);prev.fill(-2);
-  const queue=new Int32Array(total);let head=0,tail=0;queue[tail++]=start;prev[start]=-1;
-  const dirs=[[1,0],[-1,0],[0,1],[0,-1]];
-  while(head<tail&&prev[goal]===-2){
-   const at=queue[head++],cx=at%w,cy=(at/w)|0;
-   for(const [dx,dy] of dirs){
-    const nx=cx+dx,ny=cy+dy;if(nx<0||ny<0||nx>=w||ny>=h)continue;
-    const ni=ny*w+nx;if(prev[ni]!==-2)continue;
-    const wx=(minX+nx+.5)*cell,wy=(minY+ny+.5)*cell;
-    if(ni!==goal&&backroomBlocked(wx,wy,Math.max(8,f.r*.72)))continue;
-    prev[ni]=at;queue[tail++]=ni;
-   }
+function backroomLineClear(x1,y1,x2,y2,r,walls){
+ const d=Math.hypot(x2-x1,y2-y1),n=Math.max(1,Math.ceil(d/8));
+ for(let i=1;i<=n;i++){const t=i/n;if(backroomBlocked(x1+(x2-x1)*t,y1+(y2-y1)*t,r,walls))return false;}
+ return true;
+}
+function backroomFindPath(x,y,tx,ty,r){
+ const cell=32,walls=backroomWalls(),sx=Math.floor(x/cell),sy=Math.floor(y/cell),gx=Math.floor(tx/cell),gy=Math.floor(ty/cell);
+ const minX=Math.min(sx,gx)-12,minY=Math.min(sy,gy)-12,maxX=Math.max(sx,gx)+12,maxY=Math.max(sy,gy)+12,w=maxX-minX+1,h=maxY-minY+1;
+ if(w>72||h>72)return null;
+ const total=w*h,start=(sy-minY)*w+sx-minX,goal=(gy-minY)*w+gx-minX;
+ const dist=new Float32Array(total);dist.fill(1e9);const prev=new Int32Array(total);prev.fill(-1);const used=new Uint8Array(total);
+ const dirs=[[-1,-1],[0,-1],[1,-1],[-1,0],[1,0],[-1,1],[0,1],[1,1]];
+ dist[start]=0;
+ for(let iter=0;iter<total;iter++){
+  let at=-1,best=1e9;
+  for(let i=0;i<total;i++)if(!used[i]&&dist[i]<best){best=dist[i];at=i}
+  if(at<0||at===goal)break;used[at]=1;
+  const ax=at%w,ay=(at/w)|0;
+  for(const [dx,dy] of dirs){
+   const nx=ax+dx,ny=ay+dy;if(nx<0||ny<0||nx>=w||ny>=h)continue;
+   const ni=ny*w+nx;if(used[ni])continue;
+   const px=(minX+nx+.5)*cell,py=(minY+ny+.5)*cell;
+   if(ni!==goal&&backroomBlocked(px,py,r,walls))continue;
+   if(dx&&dy&&(backroomBlocked((minX+ax+dx+.5)*cell,(minY+ay+.5)*cell,r,walls)||backroomBlocked((minX+ax+.5)*cell,(minY+ay+dy+.5)*cell,r,walls)))continue;
+   const nd=best+(dx&&dy?1.4142:1);
+   if(nd<dist[ni]){dist[ni]=nd;prev[ni]=at}
   }
-  if(prev[goal]===-2){f.brPath=null;return null}
-  const rev=[];let at=goal;while(at!==start&&at>=0){rev.push(at);at=prev[at]}
-  rev.reverse();f.brPath=rev.map(i=>({x:(minX+i%w+.5)*cell,y:(minY+((i/w)|0)+.5)*cell}));f.brPathI=0;
  }
- f.brPathT-=1/60;
+ if(start!==goal&&prev[goal]===-1)return null;
+ const rev=[];let at=goal;while(at!==start&&at>=0){rev.push({x:(minX+at%w+.5)*cell,y:(minY+((at/w)|0)+.5)*cell});at=prev[at]}
+ rev.reverse();rev.push({x:tx,y:ty});
+ const smooth=[];let from={x,y},i=0;
+ while(i<rev.length){let far=i;for(let j=i;j<rev.length;j++){if(backroomLineClear(from.x,from.y,rev[j].x,rev[j].y,r,walls))far=j;else break;}smooth.push(rev[far]);from=rev[far];i=far+1;}
+ return smooth;
+}
+function backroomNextStep(f){
+ const tx=Math.floor(P.x/32),ty=Math.floor(P.y/32);
+ if(!f.brPath||f.brPathT<=0||f.brTargetX!==tx||f.brTargetY!==ty){
+  f.brPath=backroomFindPath(f.x,f.y,P.x,P.y,Math.max(8,f.r-2));f.brPathT=.3;f.brTargetX=tx;f.brTargetY=ty;f.brPathI=0;
+ }
  if(!f.brPath||!f.brPath.length)return null;
- while(f.brPathI<f.brPath.length-1&&Math.hypot(f.brPath[f.brPathI].x-f.x,f.brPath[f.brPathI].y-f.y)<18)f.brPathI++;
+ while(f.brPathI<f.brPath.length-1&&Math.hypot(f.brPath[f.brPathI].x-f.x,f.brPath[f.brPathI].y-f.y)<14)f.brPathI++;
  return f.brPath[f.brPathI]||null;
 }
 function drawBackroomWalls(){
@@ -182,7 +198,7 @@ function dash(x,y,autoTeto=false,finalDestination=null){
  if(P.dash){P.next=[x,y,autoTeto,finalDestination];return}
  const dx=x-P.x,dy=y-P.y,d=Math.hypot(dx,dy);if(d<8)return;
  const consumesAttack=true;if(P.en<1){sfx(900,520,.025,'square',.07);sfx(620,360,.035,'square',.06);return}
- P.en--;const dashLen=sel===2?d:(sel?clamp(d,110,[0,200,240][sel]+U.dist+(fever>0?80:0)):Math.max(d,110));const endX=P.x+dx/d*dashLen,endY=P.y+dy/d*dashLen;if(sel===2){P.tetoHit=[];P.tetoPhase='approach';P.tetoTarget=null;P.tetoLastTarget=null;P.tetoFirstDistance=0;}go(dx/d,dy/d,dashLen);if(sel===2){P.drillDestination=finalDestination?[finalDestination[0],finalDestination[1]]:[P.tx,P.ty];P.tx=P.drillDestination[0];P.ty=P.drillDestination[1];}
+ P.en--;const dashLen=sel===2?d:(sel?clamp(d,110,[0,200,240][sel]+U.dist+(fever>0?80:0)):Math.max(d,110));const endX=P.x+dx/d*dashLen,endY=P.y+dy/d*dashLen;if(mapMode==='backrooms'&&backroomFindPath(P.x,P.y,endX,endY,12)){P.brPlayerPath=backroomFindPath(P.x,P.y,endX,endY,12);P.brPlayerPathI=0;}else P.brPlayerPath=null;if(sel===2){P.tetoHit=[];P.tetoPhase='approach';P.tetoTarget=null;P.tetoLastTarget=null;P.tetoFirstDistance=0;}go(dx/d,dy/d,dashLen);if(sel===2){P.drillDestination=finalDestination?[finalDestination[0],finalDestination[1]]:[P.tx,P.ty];P.tx=P.drillDestination[0];P.ty=P.drillDestination[1];}
 }
 function go(ux,uy,len){
  P.ux=ux;P.uy=uy;P.tx=P.x+ux*len;P.ty=P.y+uy*len;
@@ -285,8 +301,12 @@ function update(dt){
   if(sel===2)P.safe=Math.max(P.safe,.08);
   if(sel===2&&P.tetoPhase==='attack'){const target=foes.find(f=>f.id===P.tetoTarget&&f.hp>0&&f.warn<=0);if(target){P.tx=target.x;P.ty=target.y;}else{const next=P.tetoHit.length<3+U.drillBounces?(foes.filter(f=>f.hp>0&&f.warn<=0&&!P.tetoHit.includes(f.id)&&true).sort((a,b)=>Math.hypot(a.x-P.x,a.y-P.y)-Math.hypot(b.x-P.x,b.y-P.y))[0]||foes.find(f=>f.id===P.tetoLastTarget&&f.hp>0&&f.warn<=0)):null;if(next){P.tetoTarget=next.id;P.tx=next.x;P.ty=next.y;}else{P.tetoPhase='return';P.tetoTarget=null;P.tx=P.drillDestination[0];P.ty=P.drillDestination[1];}}}
   const dx=P.tx-ox,dy=P.ty-oy,d=Math.hypot(dx,dy);
-  const moveLen=Math.min(d,step),mx=d?dx/d*moveLen:0,my=d?dy/d*moveLen:0;
-  const moved=backroomMove(ox,oy,mx,my,12);
+  let mx=d?dx/d:0,my=d?dy/d:0;
+  if(mapMode==='backrooms'&&P.brPlayerPath&&P.brPlayerPath.length){
+   while(P.brPlayerPathI<P.brPlayerPath.length-1&&Math.hypot(P.brPlayerPath[P.brPlayerPathI].x-ox,P.brPlayerPath[P.brPlayerPathI].y-oy)<14)P.brPlayerPathI++;
+   const wp=P.brPlayerPath[P.brPlayerPathI],wx=wp.x-ox,wy=wp.y-oy,wd=Math.hypot(wx,wy)||1;mx=wx/wd;my=wy/wd;
+  }
+  const moveLen=Math.min(d,step),moved=backroomMove(ox,oy,mx*moveLen,my*moveLen,12);
   P.x=moved.x;P.y=moved.y;
   if(mapMode==='backrooms'&&moved.blocked){
    const remain=Math.hypot(P.tx-P.x,P.ty-P.y);
@@ -297,7 +317,7 @@ function update(dt){
   const wide=14+U.wide+(fever>0?18:0);
   if(sel!==2)for(const f of foes){if(f.warn>0||f.hp<=0||segDist(f.x,f.y,ox,oy,P.x,P.y)>f.r+wide||f.hit==dashId)continue;strike(f);}
   shots=shots.filter(s=>segDist(s.x,s.y,ox,oy,P.x,P.y)>wide+5);
-  if(P.x==P.tx&&P.y==P.ty){
+  if(Math.hypot(P.x-P.tx,P.y-P.ty)<Math.max(8,step)&&(!P.brPlayerPath||P.brPlayerPathI>=P.brPlayerPath.length-1)){P.x=P.tx;P.y=P.ty;P.brPlayerPath=null;
    if(sel===2){
     if(P.tetoPhase==='approach'){
      const radius=62+U.wide;const first=foes.filter(f=>f.hp>0&&f.warn<=0&&f.x+f.r>=cam.x&&f.x-f.r<=cam.x+W&&f.y+f.r>=cam.y&&f.y-f.r<=cam.y+H).sort((a,b)=>Math.hypot(a.x-P.x,a.y-P.y)-Math.hypot(b.x-P.x,b.y-P.y))[0];
