@@ -49,22 +49,32 @@ input{display:none}
 </div>
 <script>
 const $=id=>document.getElementById(id),cv=$('c');let g=cv.getContext('2d');const TAU=Math.PI*2,TETO_SELECT_DIAMETER=700,TETO_BOUNCE_RANGE=260;
-let bossAt,bossN,bossRoom=null,bossGate=null,foeId=0,hearts=[],heartSpawnT=6,drills=[],nextLevelAt=45,levelStartAt=0,bossRewardPending=false,W=520,cam={x:0,y:0},U,nextAug,H=700,S=1,state='menu',mapMode='normal',P,foes=[],shots=[],fx=[],rings=[],cuts=[],ghosts=[],score=0,combo=0,comboT=0,fever=0,time=0,spawnT=0,stop=0,shake=0,flash=0,dashId=0,best=0,ac,overAt=0,killXP=0,augmentLevel=0,xpNeed=8,refundStep=0;
+let bossAt,bossN,bossRoom=null,bossGate=null,bossGateTimer=75,bossGateLife=0,bossGateNotice=0,brTileCache=new Map(),brCacheSweep=0,foeId=0,hearts=[],heartSpawnT=6,drills=[],nextLevelAt=45,levelStartAt=0,bossRewardPending=false,W=520,cam={x:0,y:0},U,nextAug,H=700,S=1,state='menu',mapMode='normal',P,foes=[],shots=[],fx=[],rings=[],cuts=[],ghosts=[],score=0,combo=0,comboT=0,fever=0,time=0,spawnT=0,stop=0,shake=0,flash=0,dashId=0,best=0,ac,overAt=0,killXP=0,augmentLevel=0,xpNeed=8,refundStep=0;
 try{best=+localStorage.getItem('flashBest')||0}catch(e){}
 
 const rnd=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function backroomWalls(){
- const size=560,x0=Math.floor((cam.x-1050)/size),x1=Math.floor((cam.x+W+1050)/size),y0=Math.floor((cam.y-1050)/size),y1=Math.floor((cam.y+H+1050)/size),out=[];
+ const size=560,x0=Math.floor((cam.x-850)/size),x1=Math.floor((cam.x+W+850)/size),y0=Math.floor((cam.y-850)/size),y1=Math.floor((cam.y+H+850)/size),out=[];
+ const tile=(gx,gy)=>{
+  const key=gx+','+gy;let data=brTileCache.get(key);if(data){data.last=time;return data.walls;}
+  let seed=Math.abs(Math.sin(gx*127.1+gy*311.7)*43758.5453);const rand=()=>{seed=(seed*9301+49297)%233280;return seed/233280};
+  const ox=gx*size,oy=gy*size,walls=[];
+  // 각 타일 가장자리에는 통로를 남겨 이웃 타일과 자연스럽게 연결한다.
+  const corridors=[{x:rand()*size,y:0,w:90+rand()*65,h:110},{x:0,y:rand()*size,w:110,h:90+rand()*65}];
+  for(let i=0;i<7;i++){
+   const horizontal=rand()>.46,len=100+rand()*245,th=15+rand()*9;
+   let x=30+rand()*(size-len-60),y=30+rand()*(size-th-60);
+   if(horizontal){if(y<85)y=90+rand()*380;walls.push({x:ox+x,y:oy+y,w:len,h:th});}
+   else{if(x<85)x=90+rand()*380;walls.push({x:ox+x,y:oy+y,w:th,h:len});}
+  }
+  // 코너와 짧은 파편 벽을 섞어 격자처럼 보이지 않게 한다.
+  for(let i=0;i<4;i++){const x=45+rand()*430,y=45+rand()*430,a=rand()*Math.PI,len=45+rand()*110;walls.push({x:ox+x,y:oy+y,w:Math.abs(Math.cos(a))*len+12,h:Math.abs(Math.sin(a))*len+12});}
+  const data={walls,last:time};brTileCache.set(key,data);return walls;
+ };
  for(let gy=y0;gy<=y1;gy++)for(let gx=x0;gx<=x1;gx++){
-  const ox=gx*size,oy=gy*size,seed=Math.abs(Math.sin(gx*127.1+gy*311.7)*43758.5453),v=seed-Math.floor(seed);
-  if(Math.hypot(ox+280,oy+280)<240)continue;
-  if(bossGate&&Math.hypot(ox+280-bossGate.x,oy+280-bossGate.y)<390)continue;
-  const gap=95+v*55,mid=205+(v-.5)*70;
-  out.push({x:ox+65,y:oy+mid,w:350,h:20});
-  out.push({x:ox+mid+gap,y:oy+65,w:20,h:350});
-  if(v>.18)out.push({x:ox+350,y:oy+365,w:150,h:20});
-  if(v<.82)out.push({x:ox+55,y:oy+465,w:205,h:20});
-  if(v>.48)out.push({x:ox+390,y:oy+115,w:115,h:20});
+  const ox=gx*size,oy=gy*size;
+  if(bossGate&&Math.hypot(ox+280-bossGate.x,oy+280-bossGate.y)<410)continue;
+  out.push(...tile(gx,gy));
  }
  return out;
 }
@@ -187,7 +197,7 @@ function start(){
  P={x:200,y:H/2,tx:200,ty:H/2,dash:false,safe:0,hp:20,maxHp:20,next:null,en:3,cd:0,swing:0,stun:0,side:1,a:0,charge:-1,px:200,py:0,ux:0,uy:-1};
  cam={x:P.x-W/2,y:P.y-H/2};U={max:3,regen:1,wide:0,refund:.2,shock:0,R:0,twin:0,dist:0,drillBounces:0,boom:0,damageMult:1,drillBoom:0,hairSlow:0,moveSpeed:1,missile:0,levelRegen:1,atk:sel===1?8:sel===2?8:10,lv:{}};killXP=0;augmentLevel=0;xpNeed=8;refundStep=0;nextLevelAt=rnd(30,60);levelStartAt=0;bossRewardPending=false;
  if(!sel){U.max=P.en=4;U.wide=6;U.regen=1.15}
- bossAt=Infinity;bossN=1;bossRoom=null;bossGate={x:200,y:-1050};
+ bossAt=Infinity;bossN=1;bossRoom=null;bossGate=null;bossGateTimer=65;bossGateLife=0;bossGateNotice=0;brTileCache.clear();brCacheSweep=0;
  foes=[];foeId=0;hearts=[];heartSpawnT=rnd(5,8);drills=[];shots=[];fx=[];rings=[];cuts=[];ghosts=[];score=combo=comboT=fever=time=0;spawnT=.3;
  state='play';$('menu').style.display='none';$('pauseBtn').style.display='block';$('pausePanel').style.display='none';sfx(200,900,.3);
 }
@@ -281,15 +291,27 @@ function update(dt){
  }
  for(const h of hearts){h.age+=dt;const d=Math.hypot(P.x-h.x,P.y-h.y);if(d<25){P.hp=Math.min(P.maxHp,P.hp+10);h.gone=true;boom(h.x,h.y,'#ff5d8f',12,.5)}}hearts=hearts.filter(h=>!h.gone&&h.age<24);
  time+=dt;P.safe-=dt;P.swing-=dt;fever-=dt;comboT-=dt;if(comboT<=0)combo=0;
+ if(mapMode==='backrooms'&&!bossRoom){
+  bossGateTimer-=dt;
+  if(!bossGate&&bossGateTimer<=0){
+   const a=rnd(0,TAU),dist=Math.max(W,H)*.95+650;
+   bossGate={x:P.x+Math.cos(a)*dist,y:P.y+Math.sin(a)*dist};bossGateLife=110;bossGateNotice=7;
+  }
+  if(bossGate){bossGateLife-=dt;if(bossGateLife<=0){bossGate=null;bossGateTimer=75;}}
+  if(bossGateNotice>0)bossGateNotice-=dt;
+ }
+ brCacheSweep-=dt;
+ if(mapMode==='backrooms'&&brCacheSweep<=0){brCacheSweep=10;for(const [key,data] of brTileCache){const [gx,gy]=key.split(',').map(Number),cx=gx*560+280,cy=gy*560+280;if(time-data.last>120&&Math.hypot(cx-P.x,cy-P.y)>1800)brTileCache.delete(key);}}
+
  if(bossRewardPending){bossRewardPending=false;augment(true);return;}
  
  if(!P.dash&&P.swing<=0&&!(P.sw>0))P.en=Math.min(U.max,P.en+dt*(fever>0?2.4:sel===2?1.1:sel===1?1.4:1.2)*U.regen*U.levelRegen);
  
  cam.x+=(P.x-W/2-cam.x)*Math.min(1,dt*8);cam.y+=(P.y-H/2-cam.y)*Math.min(1,dt*8);
  if(P.sw>0&&(P.sw-=dt)<=0)sweep();
- if(killXP>=xpNeed&&!P.dash){killXP-=xpNeed;augmentLevel++;U.atk*=1.06;P.maxHp+=2;P.hp=Math.min(P.maxHp,P.hp+2);augment();return;}
+ if(killXP>=xpNeed&&!P.dash){killXP-=xpNeed;augmentLevel++;U.atk*=1.06;P.maxHp+=2;P.hp=Math.min(P.maxHp,P.hp+2);xpNeed=Math.ceil(8*Math.pow(1.22,augmentLevel));augment();return;}
  foes=foes.filter(f=>bossRoom?.active?f.type===3:(f.type==3||Math.hypot(f.x-P.x,f.y-P.y)<900));
- if(mapMode==='backrooms'&&!bossRoom&&bossGate&&Math.hypot(P.x-bossGate.x,P.y-bossGate.y)<46){bossRoom={active:true,cleared:false,returnX:bossGate.x,returnY:bossGate.y+65,x:P.x-350,y:P.y-250,w:700,h:500};P.x=bossRoom.x+350;P.y=bossRoom.y+250;cam.x=P.x-W/2;cam.y=P.y-H/2;foes=[];shots=[];const hp=220+(bossN-1)*100;foes.push({id:++foeId,x:P.x,y:P.y-125,type:3,hp,max:hp,r:42,warn:1.2,cd:1.5,rot:0,hit:0,n:0});sfx(80,400,.8,'square',.18)}
+ if(mapMode==='backrooms'&&!bossRoom&&bossGate&&Math.hypot(P.x-bossGate.x,P.y-bossGate.y)<46){bossGate=null;bossGateTimer=Infinity;bossRoom={active:true,cleared:false,returnX:bossGate.x,returnY:bossGate.y+65,x:P.x-350,y:P.y-250,w:700,h:500};P.x=bossRoom.x+350;P.y=bossRoom.y+250;cam.x=P.x-W/2;cam.y=P.y-H/2;foes=[];shots=[];const hp=220+(bossN-1)*100;foes.push({id:++foeId,x:P.x,y:P.y-125,type:3,hp,max:hp,r:42,warn:1.2,cd:1.5,rot:0,hit:0,n:0});sfx(80,400,.8,'square',.18)}
  drills=drills.filter(d=>!d.dead);
  spawnT-=dt;
  if(!bossRoom?.active&&spawnT<=0&&foes.length<14+Math.min(10,time/15|0)){spawn();if(time>20&&Math.random()<.4)spawn();spawnT=Math.max(.35,1-time*.01)*Math.pow(.95,Math.min(10,Math.floor(time/60)))}
@@ -453,11 +475,12 @@ function draw(t){
  for(const s of ghosts){g.save();g.globalAlpha=s.l*.38;if(s.char===2&&IMG.t?.width){const w=62,h=w*IMG.t.height/IMG.t.width;g.shadowColor='#ff3d81';g.shadowBlur=16;g.drawImage(IMG.t,s.x-w/2,s.y-h/2,w,h)}else{g.fillStyle=`rgba(255,61,129,${s.l*.4})`;poly(s.x,s.y,13,4,0);g.fill()}g.restore()}
  for(const s of fx){g.globalAlpha=s.l;line(s.x,s.y,s.x-s.vx*.04,s.y-s.vy*.04,s.c,3)}
  for(const s of rings){g.globalAlpha=s.l;g.strokeStyle=s.c;g.lineWidth=4*s.l;g.beginPath();g.arc(s.x,s.y,s.r,0,TAU);g.stroke()}
- if(mapMode==='backrooms'){drawBackroomWalls();if(bossGate&&!bossRoom){g.save();g.globalCompositeOperation='source-over';g.strokeStyle='#eafffd';g.lineWidth=5;g.shadowColor='#fff2a6';g.shadowBlur=18;g.beginPath();g.arc(bossGate.x,bossGate.y,24,0,TAU);g.stroke();g.fillStyle='#fff2a6';g.font="14px 'Black Han Sans'";g.textAlign='center';g.fillText('보스방',bossGate.x,bossGate.y-34);g.restore();}if(bossRoom){const r=bossRoom;g.save();g.globalCompositeOperation='source-over';g.fillStyle='#28231c';g.fillRect(r.x,r.y,r.w,r.h);g.strokeStyle='#d8c66a';g.lineWidth=18;g.strokeRect(r.x,r.y,r.w,r.h);if(r.active){g.fillStyle='#18130f';g.fillRect(r.x+r.w/2-45,r.y-18,90,36);g.fillRect(r.x+r.w/2-45,r.y+r.h-18,90,36);g.fillRect(r.x-18,r.y+r.h/2-45,36,90);g.fillRect(r.x+r.w-18,r.y+r.h/2-45,36,90);}else{g.fillStyle='#fff0a0';g.fillRect(r.x+r.w/2-45,r.y-8,90,16);g.fillRect(r.x+r.w/2-45,r.y+r.h-8,90,16);g.fillRect(r.x-8,r.y+r.h/2-45,16,90);g.fillRect(r.x+r.w-8,r.y+r.h/2-45,16,90);}g.restore();}}
+ if(mapMode==='backrooms'){drawBackroomWalls();if(bossGate&&!bossRoom){g.save();g.globalCompositeOperation='source-over';g.strokeStyle='#eafffd';g.lineWidth=5;g.shadowColor='#fff2a6';g.shadowBlur=18;g.beginPath();g.arc(bossGate.x,bossGate.y,24,0,TAU);g.stroke();g.fillStyle='#fff2a6';g.font="14px 'Black Han Sans'";g.textAlign='center';g.fillText('보스방',bossGate.x,bossGate.y-34);const ax=bossGate.x-cam.x,ay=bossGate.y-cam.y;if(ax<0||ax>W||ay<0||ay>H){const a=Math.atan2(ay-H/2,ax-W/2),ex=clamp(W/2+Math.cos(a)*(W*.43),25,W-25),ey=clamp(H/2+Math.sin(a)*(H*.38),90,H-25);g.translate(ex,ey);g.rotate(a);g.fillStyle='#fff0a0';g.beginPath();g.moveTo(16,0);g.lineTo(-10,-9);g.lineTo(-10,9);g.closePath();g.fill();g.rotate(-a);g.translate(-ex,-ey);}g.restore();}if(bossRoom){const r=bossRoom;g.save();g.globalCompositeOperation='source-over';g.fillStyle='#28231c';g.fillRect(r.x,r.y,r.w,r.h);g.strokeStyle='#d8c66a';g.lineWidth=18;g.strokeRect(r.x,r.y,r.w,r.h);if(r.active){g.fillStyle='#18130f';g.fillRect(r.x+r.w/2-45,r.y-18,90,36);g.fillRect(r.x+r.w/2-45,r.y+r.h-18,90,36);g.fillRect(r.x-18,r.y+r.h/2-45,36,90);g.fillRect(r.x+r.w-18,r.y+r.h/2-45,36,90);}else{g.fillStyle='#fff0a0';g.fillRect(r.x+r.w/2-45,r.y-8,90,16);g.fillRect(r.x+r.w/2-45,r.y+r.h-8,90,16);g.fillRect(r.x-8,r.y+r.h/2-45,16,90);g.fillRect(r.x+r.w-8,r.y+r.h/2-45,16,90);}g.restore();}}
  g.globalAlpha=1;
  if((state=='play'||state=='pick')&&(P.safe<=0||P.dash||Math.sin(t*40)>0)){g.globalCompositeOperation='source-over';hero(t)}
  g.globalCompositeOperation='source-over';
- if(state=='play'&&bossRoom?.cleared&&(P.x<bossRoom.x-30||P.x>bossRoom.x+bossRoom.w+30||P.y<bossRoom.y-30||P.y>bossRoom.y+bossRoom.h+30)){bossRoom=null;bossGate=null;}
+ if(state=='play'&&bossRoom?.cleared&&(P.x<bossRoom.x-30||P.x>bossRoom.x+bossRoom.w+30||P.y<bossRoom.y-30||P.y>bossRoom.y+bossRoom.h+30)){bossRoom=null;bossGate=null;bossGateTimer=75;}
+ if(state=='play'&&bossGateNotice>0){g.save();g.globalCompositeOperation='source-over';g.textAlign='center';g.font="bold 20px 'Black Han Sans'";g.fillStyle='#fff0a0';g.shadowColor='#000';g.shadowBlur=5;g.fillText('백룸 어딘가에 보스방이 나타났다!',W/2,135);g.restore();}
  if(state=='play')for(let i=0;i<U.max;i++){g.fillStyle='#ffffff30';g.fillRect(P.x-U.max*7+1+i*14,P.y+26,12,5);g.fillStyle=P.en>=i+1?'#21e6d8':'#ff3d81';g.fillRect(P.x-U.max*7+1+i*14,P.y+26,12*clamp(P.en-i,0,1),5)}
  g.restore();
  if(state!='menu'){
