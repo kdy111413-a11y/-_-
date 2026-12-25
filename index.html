@@ -94,7 +94,8 @@ function backroomWalls(){
   const motifWeights=[0,0,0,0,1,1,1,1,2,3,4,5,6,7];
   const motif=motifs[motifWeights[Math.floor(rand()*motifWeights.length)]];
   const cx=ox+size/2,cy=oy+size/2;
-  const arm=size/2; // 청크 경계까지 벽을 연장해 맞닿는 벽 사이의 애매한 틈을 제거
+  const doorway=42; // 청크 경계마다 최소 42px 출입구를 남겨 사방이 막힌 방이 생기지 않게 함
+  const arm=size/2-doorway; // 벽이 청크 경계까지 닿지 않도록 짧게 생성
   // 각 방향의 벽은 중앙에서 자연스럽게 이어지고, 길이는 방향별로 조금씩 달라진다.
   for(const [dx,dy] of motif){
    const len=arm;
