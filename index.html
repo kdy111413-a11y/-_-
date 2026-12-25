@@ -152,23 +152,17 @@ function backroomResolve(x,y,r,walls){
 function backroomMove(x,y,dx,dy,r,walls=null){
  if(mapMode!=='backrooms')return{x:x+dx,y:y+dy,blocked:false};
  walls=walls||backroomWalls();
- let p=backroomResolve(x,y,r,walls),dist=Math.hypot(dx,dy),steps=Math.max(1,Math.ceil(dist/1.5)),blocked=false;
+ let p=backroomResolve(x,y,r,walls),dist=Math.hypot(dx,dy),steps=Math.max(1,Math.ceil(dist/.65)),blocked=false;
  const ax=dx/steps,ay=dy/steps;
  for(let i=0;i<steps;i++){
   const nx=p.x+ax,ny=p.y+ay;
   if(!backroomBlocked(nx,ny,r,walls)){p.x=nx;p.y=ny;continue;}
   blocked=true;
-  // 모서리에서 대각선 충돌을 매 프레임 강제로 밀어내지 않고,
-  // 충돌하지 않는 축으로만 이동해 벽면을 자연스럽게 따라간다.
-  const canX=Math.abs(ax)>.0001&&!backroomBlocked(p.x+ax,p.y,r,walls);
-  const canY=Math.abs(ay)>.0001&&!backroomBlocked(p.x,p.y+ay,r,walls);
-  if(canX&&canY){
-   const xProgress=Math.abs(ax),yProgress=Math.abs(ay);
-   if(xProgress>=yProgress)p.x+=ax;else p.y+=ay;
-  }else if(canX)p.x+=ax;
-  else if(canY)p.y+=ay;
-  // 여기서 매번 resolve를 호출하면 인접한 두 벽 사이에서 좌표가
-  // 번갈아 밀려나며 모서리에 고정될 수 있으므로 생략한다.
+  // 모서리에 대각선으로 걸리면 이동 가능한 축을 순서대로 검사해
+  // 벽의 둥근 충돌 경계를 따라 빠져나오도록 한다.
+  const tryX=()=>{if(Math.abs(ax)>.0001&&!backroomBlocked(p.x+ax,p.y,r,walls)){p.x+=ax;return true;}return false;};
+  const tryY=()=>{if(Math.abs(ay)>.0001&&!backroomBlocked(p.x,p.y+ay,r,walls)){p.y+=ay;return true;}return false;};
+  if(Math.abs(ax)>=Math.abs(ay)){tryX();tryY();}else{tryY();tryX();}
  }
  if(backroomBlocked(p.x,p.y,r,walls)){
   const safe=backroomSafePoint(p.x,p.y,r,walls);
@@ -187,12 +181,12 @@ function backroomSafePoint(x,y,r,walls=null){
  return backroomResolve(x,y,r,walls);
 }
 function backroomLineClear(x1,y1,x2,y2,r,walls){
- const d=Math.hypot(x2-x1,y2-y1),n=Math.max(1,Math.ceil(d/8));
+ const d=Math.hypot(x2-x1,y2-y1),n=Math.max(1,Math.ceil(d/2));
  for(let i=1;i<=n;i++){const t=i/n;if(backroomBlocked(x1+(x2-x1)*t,y1+(y2-y1)*t,r,walls))return false;}
  return true;
 }
 function backroomFindPath(x,y,tx,ty,r){
- const cell=24,walls=backroomWalls(),startPoint=backroomSafePoint(x,y,r,walls),goalPoint=backroomSafePoint(tx,ty,r,walls);
+ const cell=12,walls=backroomWalls(),startPoint=backroomSafePoint(x,y,r,walls),goalPoint=backroomSafePoint(tx,ty,r,walls);
  x=startPoint.x;y=startPoint.y;tx=goalPoint.x;ty=goalPoint.y;
  const sx=Math.floor(x/cell),sy=Math.floor(y/cell),gx=Math.floor(tx/cell),gy=Math.floor(ty/cell);
  const minX=Math.min(sx,gx)-12,minY=Math.min(sy,gy)-12,maxX=Math.max(sx,gx)+12,maxY=Math.max(sy,gy)+12,w=maxX-minX+1,h=maxY-minY+1;
@@ -225,7 +219,7 @@ function backroomNextStep(f){
   f.brPath=backroomFindPath(f.x,f.y,P.x,P.y,Math.max(7,f.r-4));f.brPathT=.3;f.brTargetX=tx;f.brTargetY=ty;f.brPathI=0;
  }
  if(!f.brPath||!f.brPath.length)return null;
- while(f.brPathI<f.brPath.length-1&&Math.hypot(f.brPath[f.brPathI].x-f.x,f.brPath[f.brPathI].y-f.y)<14)f.brPathI++;
+ while(f.brPathI<f.brPath.length-1&&Math.hypot(f.brPath[f.brPathI].x-f.x,f.brPath[f.brPathI].y-f.y)<9)f.brPathI++;
  return f.brPath[f.brPathI]||null;
 }
 function drawBackroomWalls(){
