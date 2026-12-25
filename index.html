@@ -314,28 +314,28 @@ function blast(R,c,slow=false){
 function sweepR(){return(fever>0?115:85)+U.R}
 function sweep(){P.swing=.25/(1+U.hairSpeed);sfx(600,1500,.18,'triangle',.12);const radius=sweepR();blast(radius,'#21e6d8',true);if(U.rotateStorm>0){for(const f of [...foes])if(f.hp>0&&Math.hypot(f.x-P.x,f.y-P.y)<f.r+radius)strike(f,.3*U.rotateStorm,true,true);}}
 const AUG=[
- [1,'긴 트윈테일','트윈테일 공격 범위 증가',()=>U.R+=12,3],
- [1,'머리 묶기','트윈테일에 맞은 적의 이동속도 1회당 15% 감소',()=>U.hairSlow++,3],
- [2,'연쇄 드릴','테토 공격의 튕김 횟수 +1회',()=>U.drillBounces++,3],
- [2,'폭발 드릴','드릴 처치 폭발 피해 강화',()=>U.drillBoom++,3],
- [-1,'고압전류','모든 피해량 +10%',()=>U.damageMult+=.1,5],
- [-1,'고속 회복','게이지 회복 속도 +20%',()=>U.regen+=.2,3],
- [-1,'가벼운 걸음','이동속도 +10%, 돌진 거리 +25',()=>{U.moveSpeed+=.1;U.dist+=25},3]
+ [1,'긴 트윈테일','트윈테일 공격 범위 증가',()=>U.R+=8,3],
+ [1,'머리 묶기','트윈테일에 맞은 적의 이동속도 1회당 10% 감소',()=>U.hairSlow++,2],
+ [2,'연쇄 드릴','테토 공격의 튕김 횟수 +1회',()=>U.drillBounces++,2],
+ [2,'폭발 드릴','드릴 처치 폭발 피해 강화',()=>U.drillBoom++,2],
+ [-1,'고압전류','모든 피해량 +6%',()=>U.damageMult+=.06,4],
+ [-1,'고속 회복','게이지 회복 속도 +12%',()=>U.regen+=.12,2],
+ [-1,'가벼운 걸음','이동속도 +6%, 돌진 거리 +15',()=>{U.moveSpeed+=.06;U.dist+=15},2]
 ];
 const RARE_AUG=[
- [2,'기가드릴 브레이크','드릴 크기 2배, 폭발 범위 +30%',()=>{U.drillSize*=2;U.drillBlast*=1.3},3,1],
- [2,'드릴 과충전','드릴 피해량 +20%',()=>U.drillDamageMult+=.2,5,1],
- [2,'연쇄 폭주','드릴이 튕길 때마다 다음 튕김 피해량 증가',()=>U.chainRamp+=.2,3,1],
- [2,'관통 코어','드릴 첫 타격 피해량 +20%',()=>U.drillFirst+=.2,4,1],
- [2,'잔류 폭발','드릴 폭발 범위의 적에게 추가 피해',()=>U.residualBlast+=.15,3,1],
- [1,'초진동 헤어','트윈테일 피해량 +20%',()=>U.mikuDamageMult+=.2,5,1],
- [1,'회전 폭풍','추가 타격 1회 발생. 강화마다 추가 타격 피해 +30%p',()=>U.rotateStorm++,3,1],
- [1,'헤어 부스터','트윈테일 공격 속도 +15%',()=>U.hairSpeed+=.15,4,1],
- [1,'충격파 발생기','공격 적중 시 공격 피해의 30%만큼 충격파 발생',()=>U.shock+=.3,3,1],
- [1,'긴급 회피 시스템','돌진 후 무적 시간 +0.15초',()=>U.emergency+=.15,3,1],
- [-1,'생명 연소','최대 체력 +5',()=>{P.maxHp+=5},5,1],
- [-1,'파괴 충동','적 처치 시 다음 공격 피해량 증가, 최대 5중첩',()=>U.bloodBonus+=.05,3,1],
- [-1,'불안정한 에너지','피해량 +15%, 받는 피해량 +10%',()=>{U.damageMult*=1.15;U.damageTakenMult*=1.1},3,1]
+ [2,'기가드릴 브레이크','드릴 크기 +35%, 폭발 범위 +15%',()=>{U.drillSize*=1.35;U.drillBlast*=1.15},3,1],
+ [2,'드릴 과충전','드릴 피해량 +12%',()=>U.drillDamageMult+=.12,5,1],
+ [2,'연쇄 폭주','드릴이 튕길 때마다 다음 튕김 피해량 증가',()=>U.chainRamp+=.1,3,1],
+ [2,'관통 코어','드릴 첫 타격 피해량 +10%',()=>U.drillFirst+=.1,4,1],
+ [2,'잔류 폭발','드릴 폭발 범위의 적에게 추가 피해',()=>U.residualBlast+=.08,3,1],
+ [1,'초진동 헤어','트윈테일 피해량 +12%',()=>U.mikuDamageMult+=.12,5,1],
+ [1,'회전 폭풍','추가 타격 1회 발생. 강화마다 추가 타격 피해 +20%p',()=>U.rotateStorm++,3,1],
+ [1,'헤어 부스터','트윈테일 공격 속도 +10%',()=>U.hairSpeed+=.1,4,1],
+ [1,'충격파 발생기','공격 적중 시 공격 피해의 20%만큼 충격파 발생',()=>U.shock+=.2,3,1],
+ [1,'긴급 회피 시스템','돌진 후 무적 시간 +0.08초',()=>U.emergency+=.08,3,1],
+ [-1,'생명 연소','최대 체력 +3',()=>{P.maxHp+=3},5,1],
+ [-1,'파괴 충동','적 처치 시 다음 공격 피해량 증가, 최대 5중첩',()=>U.bloodBonus+=.03,3,1],
+ [-1,'불안정한 에너지','피해량 +10%, 받는 피해량 +10%',()=>{U.damageMult*=1.1;U.damageTakenMult*=1.1},3,1]
 ];
 function ownedAugments(){
  const rows=[...Object.entries(U?.lv||{}),...Object.entries(U?.rareLv||{})].filter(([,n])=>n>0);
@@ -388,13 +388,13 @@ function strike(f,mult=1,noExplosion=false,noShock=false){
  if(f.hp>0){if(f.type==3){score+=20}boom(f.x,f.y,'#eafffd',6,.6);sfx(300,200,.1,'square');return}
  P.en=Math.min(U.max,P.en+.1);combo++;comboT=2.2;killXP++;if(U.bloodBonus>0)U.bloodStacks=Math.min(5,U.bloodStacks+1);score+=Math.round((f.type+1)*10*Math.min(combo,20)*mult);
  boom(f.x,f.y,['#ff3d81','#ffd23f','#b06bff','#ff5a36'][f.type],14);
- if(sel===2&&U.drillBoom>0&&!noExplosion){const radius=(45+U.drillBoom*15)*U.drillBlast,blastDamage=.25+U.drillBoom*.25;boom(f.x,f.y,'#ff9b3d',9,.65);for(const e of foes)if(e!==f&&e.hp>0&&e.warn<=0&&Math.hypot(e.x-f.x,e.y-f.y)<radius+e.r){strike(e,blastDamage,true);if(e.hp>0&&U.residualBlast>0)strike(e,U.residualBlast,true,true)}}
+ if(sel===2&&U.drillBoom>0&&!noExplosion){const radius=(40+U.drillBoom*10)*U.drillBlast,blastDamage=.18+U.drillBoom*.12;boom(f.x,f.y,'#ff9b3d',9,.65);for(const e of foes)if(e!==f&&e.hp>0&&e.warn<=0&&Math.hypot(e.x-f.x,e.y-f.y)<radius+e.r){strike(e,blastDamage,true);if(e.hp>0&&U.residualBlast>0)strike(e,U.residualBlast,true,true)}}
  if(U.missile>0&&!noExplosion){const target=foes.filter(e=>e!==f&&e.hp>0&&e.warn<=0).sort((a,b)=>Math.hypot(a.x-f.x,a.y-f.y)-Math.hypot(b.x-f.x,b.y-f.y))[0];if(target)shots.push({x:P.x,y:P.y,vx:0,vy:0,mine:true,targetId:target.id,damageMult:.5+U.missile*.25});}
  if(f.type==3){score+=1000*bossN;bossN++;P.maxHp+=5;U.rareBoost=1;if(bossRoom?.active){bossRoom.active=false;bossRoom.cleared=true;shots=[];}flash=.55;boom(f.x,f.y,'#ffd23f',36,1.5)}sfx(250+Math.min(combo,16)*60,60,.18,'square');
  if(combo%10==0){fever=5;flash=.6;boom(P.x,P.y,'#21e6d8',30,1.4);sfx(100,1200,.5)}
 }
 function boom(x,y,c,n,pow=1){
- for(let i=0;i<n;i++){const a=rnd(0,TAU),s=rnd(80,520)*pow;fx.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,l:1,c})}
+ for(let i=0;i<Math.ceil(n*.55);i++){const a=rnd(0,TAU),s=rnd(55,330)*pow;fx.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,l:.8,c})}
  rings.push({x,y,r:6,l:1,c});
 }
 function segDist(px,py,ax,ay,bx,by){
@@ -685,8 +685,8 @@ function draw(t){
  for(const d of drills)part(IMG.tt,d.x,d.y,d.a,42*U.drillSize,1);
  for(const h of hearts){g.save();g.translate(h.x,h.y+Math.sin(t*5+h.age)*4);g.fillStyle='#ff5d8f';g.font='bold 23px sans-serif';g.textAlign='center';g.fillText('♥',0,8);g.restore()}
  for(const s of shots){line(s.x-s.vx*.08,s.y-s.vy*.08,s.x,s.y,s.mine?'#21e6d8':'#ffd23f',s.mine?7:5)}
- for(const c of cuts){const w=(fever>0?30:12)*c.l;if(c.tetoTrail){line(c.x,c.y,c.x2,c.y2,`rgba(255,255,255,${c.l*.3})`,w*1.5);line(c.x,c.y,c.x2,c.y2,`rgba(255,255,255,${c.l})`,w*.55)}else{line(c.x,c.y,c.x2,c.y2,`rgba(33,230,216,${c.l*.6})`,w);line(c.x,c.y,c.x2,c.y2,`rgba(255,255,255,${c.l})`,w*.3)}}
- for(const s of ghosts){g.save();g.globalAlpha=s.l*.38;if(s.char===2&&IMG.t?.width){const w=62,h=w*IMG.t.height/IMG.t.width;g.shadowColor='#ff3d81';g.shadowBlur=16;g.drawImage(IMG.t,s.x-w/2,s.y-h/2,w,h)}else{g.fillStyle=`rgba(255,61,129,${s.l*.4})`;poly(s.x,s.y,13,4,0);g.fill()}g.restore()}
+ for(const c of cuts){const w=(fever>0?22:9)*c.l;if(c.tetoTrail){line(c.x,c.y,c.x2,c.y2,`rgba(255,255,255,${c.l*.18})`,w*.85);line(c.x,c.y,c.x2,c.y2,`rgba(255,255,255,${c.l*.7})`,w*.32)}else{line(c.x,c.y,c.x2,c.y2,`rgba(33,230,216,${c.l*.6})`,w);line(c.x,c.y,c.x2,c.y2,`rgba(255,255,255,${c.l})`,w*.3)}}
+ for(const s of ghosts){g.save();g.globalAlpha=s.l*.22;if(s.char===2&&IMG.t?.width){const w=62,h=w*IMG.t.height/IMG.t.width;g.shadowColor='#ff3d81';g.shadowBlur=8;g.drawImage(IMG.t,s.x-w/2,s.y-h/2,w,h)}else{g.fillStyle=`rgba(255,61,129,${s.l*.4})`;poly(s.x,s.y,13,4,0);g.fill()}g.restore()}
  for(const s of fx){g.globalAlpha=s.l;line(s.x,s.y,s.x-s.vx*.04,s.y-s.vy*.04,s.c,3)}
  for(const s of rings){g.globalAlpha=s.l;g.strokeStyle=s.c;g.lineWidth=4*s.l;g.beginPath();g.arc(s.x,s.y,s.r,0,TAU);g.stroke()}
  if(mapMode==='backrooms'){drawBackroomWalls();if(bossRoom){const r=bossRoom;g.save();g.globalCompositeOperation='source-over';g.fillStyle='#f0d878';g.font="bold 22px 'Black Han Sans'";g.textAlign='center';g.shadowColor='#352b12';g.shadowBlur=5;g.fillText(r.cleared?'보스 처치 완료':'BOSS ROOM',r.x+r.w/2,r.y+42);g.shadowBlur=0;g.restore();}}
