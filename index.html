@@ -413,14 +413,14 @@ function update(dt){
   if(Math.hypot(P.x-P.tx,P.y-P.ty)<Math.max(8,step)&&(!P.brPlayerPath||P.brPlayerPathI>=P.brPlayerPath.length-1)){P.x=P.tx;P.y=P.ty;P.brPlayerPath=null;
    if(sel===2){
     if(P.tetoPhase==='approach'){
-     const radius=62+U.wide;const first=foes.filter(f=>f.hp>0&&f.warn<=0&&f.x+f.r>=cam.x&&f.x-f.r<=cam.x+W&&f.y+f.r>=cam.y&&f.y-f.r<=cam.y+H).sort((a,b)=>Math.hypot(a.x-P.x,a.y-P.y)-Math.hypot(b.x-P.x,b.y-P.y))[0];
+     const radius=62+U.wide;const canSee=f=>mapMode!=='backrooms'||backroomLineClear(P.x,P.y,f.x,f.y,8,backroomWalls());const first=foes.filter(f=>f.hp>0&&f.warn<=0&&f.x+f.r>=cam.x&&f.x-f.r<=cam.x+W&&f.y+f.r>=cam.y&&f.y-f.r<=cam.y+H&&canSee(f)).sort((a,b)=>Math.hypot(a.x-P.x,a.y-P.y)-Math.hypot(b.x-P.x,b.y-P.y))[0];
      rings.push({x:P.x,y:P.y,r:radius,l:.45,c:'#eafffd'});
      if(first){P.tetoFirstDistance=Math.hypot(first.x-P.x,first.y-P.y);P.tetoPhase='attack';P.tetoTarget=first.id;P.tx=first.x;P.ty=first.y;}
      else{P.tetoPhase='return';P.tx=P.drillDestination[0];P.ty=P.drillDestination[1];}
     }else if(P.tetoPhase==='attack'){
      const target=foes.find(f=>f.id===P.tetoTarget&&f.hp>0&&f.warn<=0);
-     if(target){const repeat=P.tetoHit.includes(target.id);strike(target,repeat ? 0.5 : 1);P.tetoHit.push(target.id);P.tetoLastTarget=target.id;boom(target.x,target.y,'#ff3d81',12,.7);}
-     const next=P.tetoHit.length<3+U.drillBounces?(foes.filter(f=>f.hp>0&&f.warn<=0&&!P.tetoHit.includes(f.id)&&true).sort((a,b)=>Math.hypot(a.x-P.x,a.y-P.y)-Math.hypot(b.x-P.x,b.y-P.y))[0]||foes.find(f=>f.id===P.tetoLastTarget&&f.hp>0&&f.warn<=0)):null;
+     if(target&&(mapMode!=='backrooms'||backroomLineClear(P.x,P.y,target.x,target.y,8,backroomWalls()))){const repeat=P.tetoHit.includes(target.id);strike(target,repeat ? 0.5 : 1);P.tetoHit.push(target.id);P.tetoLastTarget=target.id;boom(target.x,target.y,'#ff3d81',12,.7);}else if(target){P.tetoHit.push(target.id);}
+     const canSeeNext=f=>mapMode!=='backrooms'||backroomLineClear(P.x,P.y,f.x,f.y,8,backroomWalls());const next=P.tetoHit.length<3+U.drillBounces?(foes.filter(f=>f.hp>0&&f.warn<=0&&!P.tetoHit.includes(f.id)&&canSeeNext(f)).sort((a,b)=>Math.hypot(a.x-P.x,a.y-P.y)-Math.hypot(b.x-P.x,b.y-P.y))[0]||foes.find(f=>f.id===P.tetoLastTarget&&f.hp>0&&f.warn<=0&&canSeeNext(f))):null;
      if(next){P.tetoTarget=next.id;P.tx=next.x;P.ty=next.y;sfx(580,950,.09,'triangle');}
      else{P.tetoPhase='return';P.tetoTarget=null;P.tx=P.drillDestination[0];P.ty=P.drillDestination[1];}
     }else{P.dash=false;P.tetoPhase=null;P.tetoTarget=null;P.drillDestination=null;sfx(720,260,.18,'triangle',.14);}
