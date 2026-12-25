@@ -152,26 +152,32 @@ function backroomResolve(x,y,r,walls){
 function backroomMove(x,y,dx,dy,r,walls=null){
  if(mapMode!=='backrooms')return{x:x+dx,y:y+dy,blocked:false};
  walls=walls||backroomWalls();
- let p=backroomResolve(x,y,r,walls),sx=dx,sy=dy,dist=Math.hypot(dx,dy),steps=Math.max(1,Math.ceil(dist/5)),blocked=false;
+ let p=backroomResolve(x,y,r,walls),dist=Math.hypot(dx,dy),steps=Math.max(1,Math.ceil(dist/2.5)),blocked=false;
+ const ax=dx/steps,ay=dy/steps;
  for(let i=0;i<steps;i++){
-  const ax=sx/steps,ay=sy/steps,nx=p.x+ax,ny=p.y+ay;
+  const nx=p.x+ax,ny=p.y+ay;
   if(!backroomBlocked(nx,ny,r,walls)){p.x=nx;p.y=ny;continue;}
   blocked=true;
-  const xok=!backroomBlocked(p.x+ax,p.y,r,walls),yok=!backroomBlocked(p.x,p.y+ay,r,walls);
-  if(xok&&yok){
-   const xProgress=Math.abs(ax),yProgress=Math.abs(ay);
-   if(xProgress>=yProgress){p.x+=ax;p.y+=ay*.35}else{p.y+=ay;p.x+=ax*.35}
-  }else if(xok)p.x+=ax;
-  else if(yok)p.y+=ay;
-  else{
-   const nudge= Math.min(2.5,Math.max(Math.abs(ax),Math.abs(ay)));
-   const tx=p.x+Math.sign(ax)*nudge,ty=p.y+Math.sign(ay)*nudge;
-   if(!backroomBlocked(tx,p.y,r,walls))p.x=tx;
-   else if(!backroomBlocked(p.x,ty,r,walls))p.y=ty;
-  }
+  const canX=Math.abs(ax)>.0001&&!backroomBlocked(p.x+ax,p.y,r,walls);
+  const canY=Math.abs(ay)>.0001&&!backroomBlocked(p.x,p.y+ay,r,walls);
+  if(canX&&canY){
+   if(Math.abs(ax)>=Math.abs(ay)){p.x+=ax;if(!backroomBlocked(p.x,p.y+ay,r,walls))p.y+=ay;}
+   else{p.y+=ay;if(!backroomBlocked(p.x+ax,p.y,r,walls))p.x+=ax;}
+  }else if(canX)p.x+=ax;
+  else if(canY)p.y+=ay;
  }
  p=backroomResolve(p.x,p.y,r,walls);
+ if(backroomBlocked(p.x,p.y,r,walls))p=backroomResolve(x,y,r,walls);
  return{x:p.x,y:p.y,blocked};
+}
+function backroomSafePoint(x,y,r,walls=null){
+ walls=walls||backroomWalls();
+ if(!backroomBlocked(x,y,r,walls))return{x,y};
+ for(let radius=8;radius<=128;radius+=8)for(let n=0;n<32;n++){
+  const a=n*TAU/32,px=x+Math.cos(a)*radius,py=y+Math.sin(a)*radius;
+  if(!backroomBlocked(px,py,r,walls))return{x:px,y:py};
+ }
+ return backroomResolve(x,y,r,walls);
 }
 function backroomLineClear(x1,y1,x2,y2,r,walls){
  const d=Math.hypot(x2-x1,y2-y1),n=Math.max(1,Math.ceil(d/8));
@@ -179,7 +185,9 @@ function backroomLineClear(x1,y1,x2,y2,r,walls){
  return true;
 }
 function backroomFindPath(x,y,tx,ty,r){
- const cell=32,walls=backroomWalls(),sx=Math.floor(x/cell),sy=Math.floor(y/cell),gx=Math.floor(tx/cell),gy=Math.floor(ty/cell);
+ const cell=24,walls=backroomWalls(),startPoint=backroomSafePoint(x,y,r,walls),goalPoint=backroomSafePoint(tx,ty,r,walls);
+ x=startPoint.x;y=startPoint.y;tx=goalPoint.x;ty=goalPoint.y;
+ const sx=Math.floor(x/cell),sy=Math.floor(y/cell),gx=Math.floor(tx/cell),gy=Math.floor(ty/cell);
  const minX=Math.min(sx,gx)-12,minY=Math.min(sy,gy)-12,maxX=Math.max(sx,gx)+12,maxY=Math.max(sy,gy)+12,w=maxX-minX+1,h=maxY-minY+1;
  if(w>72||h>72)return null;
  const total=w*h,start=(sy-minY)*w+sx-minX,goal=(gy-minY)*w+gx-minX;
@@ -192,7 +200,7 @@ function backroomFindPath(x,y,tx,ty,r){
    const nx=ax+dx,ny=ay+dy;if(nx<0||ny<0||nx>=w||ny>=h)continue;
    const ni=ny*w+nx;if(prev[ni]!==-2)continue;
    const px=(minX+nx+.5)*cell,py=(minY+ny+.5)*cell;
-   if(ni!==goal&&backroomBlocked(px,py,r,walls))continue;
+   if(backroomBlocked(px,py,r,walls))continue;
    if(dx&&dy&&(backroomBlocked((minX+ax+dx+.5)*cell,(minY+ay+.5)*cell,r,walls)||backroomBlocked((minX+ax+.5)*cell,(minY+ay+dy+.5)*cell,r,walls)))continue;
    prev[ni]=at;queue[tail++]=ni;
   }
@@ -424,7 +432,7 @@ function update(dt){
   const wide=14+U.wide+(fever>0?18:0);
   if(sel!==2)for(const f of foes){if(f.warn>0||f.hp<=0||segDist(f.x,f.y,ox,oy,P.x,P.y)>f.r+wide||f.hit==dashId)continue;strike(f);}
   shots=shots.filter(s=>segDist(s.x,s.y,ox,oy,P.x,P.y)>wide+5);
-  if(Math.hypot(P.x-P.tx,P.y-P.ty)<Math.max(8,step)&&(!P.brPlayerPath||P.brPlayerPathI>=P.brPlayerPath.length-1)){P.x=P.tx;P.y=P.ty;P.brPlayerPath=null;
+  if(Math.hypot(P.x-P.tx,P.y-P.ty)<Math.max(8,step)&&(!P.brPlayerPath||P.brPlayerPathI>=P.brPlayerPath.length-1)){const finalPos=mapMode==='backrooms'?backroomSafePoint(P.tx,P.ty,12):{x:P.tx,y:P.ty};P.x=finalPos.x;P.y=finalPos.y;P.brPlayerPath=null;
    if(sel===2){
     if(P.tetoPhase==='approach'){
      const radius=62+U.wide;const canSee=f=>mapMode!=='backrooms'||backroomLineClear(P.x,P.y,f.x,f.y,8,backroomWalls());const first=foes.filter(f=>f.hp>0&&f.warn<=0&&f.x+f.r>=cam.x&&f.x-f.r<=cam.x+W&&f.y+f.r>=cam.y&&f.y-f.r<=cam.y+H&&canSee(f)).sort((a,b)=>Math.hypot(a.x-P.x,a.y-P.y)-Math.hypot(b.x-P.x,b.y-P.y))[0];
