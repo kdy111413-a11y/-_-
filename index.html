@@ -274,7 +274,7 @@ function sfx(f,to,len,type='sawtooth',vol=.1){
  v.gain.setValueAtTime(vol,t);v.gain.exponentialRampToValueAtTime(.001,t+len);
  o.connect(v).connect(ac.destination);o.start(t);o.stop(t+len)}catch(e){}
 }
-function start(fromNetwork=false){
+function start(){
  P={x:200,y:H/2,tx:200,ty:H/2,dash:false,safe:0,hp:20,maxHp:20,next:null,en:3,cd:0,swing:0,stun:0,side:1,a:0,charge:-1,px:200,py:0,ux:0,uy:-1,stuckT:0,tetoRepathT:0};
  cam={x:P.x-W/2,y:P.y-H/2};U={max:3,regen:1,wide:0,refund:.2,shock:0,R:0,twin:0,dist:0,drillBounces:0,boom:0,damageMult:1,damageTakenMult:1,drillBoom:0,hairSlow:0,moveSpeed:1,missile:0,levelRegen:1,atk:sel===1?8:sel===2?8:10,lv:{},rareLv:{},rareBoost:0,drillSize:1,drillBlast:1,drillDamageMult:1,chainRamp:0,drillFirst:0,residualBlast:0,mikuDamageMult:1,rotateStorm:0,hairSpeed:0,emergency:0,bloodBonus:0,bloodStacks:0};killXP=0;augmentLevel=0;xpNeed=8;refundStep=0;nextLevelAt=rnd(30,60);levelStartAt=0;bossRewardPending=false;
  if(!sel){U.max=P.en=4;U.wide=6;U.regen=1.15}
@@ -637,6 +637,17 @@ function preview(t){
  if(m){if(m.width){const h=50*m.height/m.width;g.drawImage(m,x-25,y-h/2,50,h)}}else{g.fillStyle='#eafffd';poly(x,y,11,4,t*5);g.fill()}
  g=main;
 }
+function hero(t){
+ g.save();
+ if(sel==1){
+  if(P.swing>0){const R=sweepR(),a=(1-P.swing/.25)*TAU;part(IMG.mt,P.x,P.y,a,R,1);part(IMG.mt,P.x,P.y,a+Math.PI,R,-1)}
+  head(IMG.m);
+ }else if(sel==2){
+  if(P.dash){const a=Math.atan2(P.ty-P.y,P.tx-P.x);part(IMG.tt,P.x,P.y,a,58*U.drillSize,1);}
+  head(IMG.t);
+ }else{g.shadowColor='#21e6d8';g.shadowBlur=20;g.fillStyle='#eafffd';poly(P.x,P.y,12,4,t*(P.dash?30:3));g.fill()}
+ g.restore();
+}
 function poly(x,y,r,n,rot){g.beginPath();for(let i=0;i<n;i++){const a=rot+i*TAU/n;g.lineTo(x+Math.cos(a)*r,y+Math.sin(a)*r)}g.closePath()}
 function line(x,y,x2,y2,c,w){g.strokeStyle=c;g.lineWidth=w;g.beginPath();g.moveTo(x,y);g.lineTo(x2,y2);g.stroke()}
 function text(s,x,y,size,c){g.font=size+"px 'Black Han Sans',sans-serif";g.fillStyle=c;g.fillText(s,x,y)}
@@ -725,7 +736,7 @@ cv.addEventListener('pointerdown',e=>{e.preventDefault();if(state!=='play')retur
 $('pauseBtn').onclick=()=>{if(state==='play'){state='pause';renderPauseAugments();$('pausePanel').style.display='flex';}};
 $('resumeBtn').onclick=()=>{if(state==='pause'){$('pausePanel').style.display='none';state='play';}};
 $('giveUpBtn').onclick=()=>{if(state==='pause'){$('pausePanel').style.display='none';$('pauseBtn').style.display='none';state='menu';$('menu').style.display='flex';$('t').textContent='섬광 베기';$('d').textContent='캐릭터를 고르고 시작하세요.\\n적 공격을 아슬아슬하게 피하면 게이지 회복!';$('go').textContent='시작';}};
-$('go').onclick=()=>{if(performance.now()-overAt>900)start();};
+$('go').onclick=()=>{if(performance.now()-overAt>900)start()};
 const API='https://auxfgtovbtggtyozbkmx.supabase.co/rest/v1/scores',KEY='sb_publishable_lozeeLxNcKJuFbaRjW1X_w_GvEb_yKQ';
 const authHeaders={apikey:KEY,Authorization:'Bearer '+KEY};
 try{$('nick').value=localStorage.getItem('flashNick')||''}catch(e){}
