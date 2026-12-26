@@ -272,9 +272,11 @@ function drawBackroomVisibility(){
  for(let i=0;i<144;i++)angles.push(i*Math.PI*2/144);
  for(const w of walls){
   for(const [x,y] of [[w.x,w.y],[w.x+w.w,w.y],[w.x+w.w,w.y+w.h],[w.x,w.y+w.h]]){
-   const dx=x-px,dy=y-py;if(dx*dx+dy*dy<(radius+35)*(radius+35)){const a=Math.atan2(dy,dx);angles.push(a-.001,a,a+.001);}
+   const dx=x-px,dy=y-py;if(dx*dx+dy*dy<(radius+35)*(radius+35)){const a=(Math.atan2(dy,dx)+TAU)%TAU;angles.push((a-.001+TAU)%TAU,a,(a+.001)%TAU);}
   }
  }
+ // 시야 다각형의 꼭짓점을 각도순으로 정렬해 자기 교차 삼각형이 생기지 않게 한다.
+ angles.sort((a,b)=>a-b);
  const rayBox=(a,w)=>{
   const dx=Math.cos(a),dy=Math.sin(a);let lo=0,hi=radius;
   for(const [o,d,mx,mn] of [[px,dx,w.x,w.x+w.w],[py,dy,w.y,w.y+w.h]]){
