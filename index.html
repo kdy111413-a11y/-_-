@@ -433,9 +433,19 @@ function segDist(px,py,ax,ay,bx,by){
  return Math.hypot(px-ax-dx*t,py-ay-dy*t);
 }
 function spawn(){
- let x,y;const a=rnd(0,TAU),r=rnd(170,Math.max(320,Math.max(W,H)*.55));x=P.x+Math.cos(a)*r;y=P.y+Math.sin(a)*r;
+ let x,y;const a=rnd(0,TAU);
+ if(mapMode==='backrooms'){
+  // 화면 바깥에서 생성하되, 플레이어와 벽을 사이에 둔 곳에만 배치한다.
+  const edge=Math.max(Math.abs(Math.cos(a))*(W/2+150),Math.abs(Math.sin(a))*(H/2+150));
+  const r=edge+rnd(100,260);x=P.x+Math.cos(a)*r;y=P.y+Math.sin(a)*r;
+ }else{const r=rnd(170,Math.max(320,Math.max(W,H)*.55));x=P.x+Math.cos(a)*r;y=P.y+Math.sin(a)*r;}
  const k=Math.random(),type=mapMode==='backrooms'?(time>=70&&k<.28?2:time>=35&&k<.62?1:0):(time>=120&&k<.4?1:time>35&&k<.15?2:0);
- const tier=Math.min(10,Math.floor(time/60)),baseHp=type==2?24:type==1?16:8,earlyHp=time<120?.75:1,backroomHp=mapMode==='backrooms'?2.4:1,hp=Math.round(baseHp*earlyHp*backroomHp*Math.pow(1.2,tier));foes.push({id:++foeId,x,y,type,hp,max:hp,r:[16,18,26][type],warn:mapMode==='backrooms'?1.05:.6,cd:rnd(1,2),rot:0,hit:0});
+ const tier=Math.min(10,Math.floor(time/60)),baseHp=type==2?24:type==1?16:8,earlyHp=time<120?.75:1,backroomHp=mapMode==='backrooms'?2.4:1,hp=Math.round(baseHp*earlyHp*backroomHp*Math.pow(1.2,tier));
+ if(mapMode==='backrooms'){
+  const safe=backroomSafePoint(x,y,Math.max(7,[16,18,26][type]-4));
+  x=safe.x;y=safe.y;
+ }
+ foes.push({id:++foeId,x,y,type,hp,max:hp,r:[16,18,26][type],warn:mapMode==='backrooms'?1.05:.6,cd:rnd(1,2),rot:0,hit:0});
 }
 function hurt(damage=1){
  if(P.safe>0)return;
@@ -487,7 +497,7 @@ function update(dt){
  if(mapMode==='backrooms'&&bossRoom&&!bossRoom.active&&!bossRoom.cleared&&P.x>bossRoom.x+36&&P.x<bossRoom.x+bossRoom.w-36&&P.y>bossRoom.y+36&&P.y<bossRoom.y+bossRoom.h-36){bossRoom.active=true;brVisibleKey='';brVisibleWalls=[];foes=[];shots=[];const hp=220+(bossN-1)*100;foes.push({id:++foeId,x:bossRoom.x+bossRoom.w/2,y:bossRoom.y+bossRoom.h/2-125,type:3,hp,max:hp,r:42,warn:1.2,cd:1.5,rot:0,hit:0,n:0});sfx(80,400,.8,'square',.18)}
  drills=drills.filter(d=>!d.dead);
  spawnT-=dt;
- if(!bossRoom?.active&&spawnT<=0&&foes.length<(mapMode==='backrooms'?5:14+Math.min(10,time/15|0))){spawn();if(mapMode!=='backrooms'&&time>20&&Math.random()<.4)spawn();spawnT=Math.max(.35,1-time*.01)*Math.pow(.95,Math.min(10,Math.floor(time/60)))*(mapMode==='backrooms'?1.8:1)}
+ if(!bossRoom?.active&&spawnT<=0&&foes.length<(mapMode==='backrooms'?3:14+Math.min(10,time/15|0))){spawn();if(mapMode!=='backrooms'&&time>20&&Math.random()<.4)spawn();spawnT=Math.max(.35,1-time*.01)*Math.pow(.95,Math.min(10,Math.floor(time/60)))*(mapMode==='backrooms'?3.1:1)}
  if(P.dash){
   P.tetoRepathT=Math.max(0,(P.tetoRepathT||0)-dt);const ox=P.x,oy=P.y;let tx=P.tx,ty=P.ty;const step=2000*dt*U.moveSpeed;
   // 보스가 살아 있는 동안 방 경계 밖으로 돌진 목표가 설정되지 않게 고정한다.
@@ -580,16 +590,17 @@ function update(dt){
  for(const f of foes){
   if(f.warn>0){f.warn-=dt;continue}
   const dx=P.x-f.x,dy=P.y-f.y,d=Math.hypot(dx,dy)||1,v=[75+Math.min(70,time),25,45,d>420?220:34][f.type];
+  let backroomAggro=true;
   if(mapMode==='backrooms'){
-   const onScreen=f.x>=cam.x&&f.x<=cam.x+W&&f.y>=cam.y&&f.y<=cam.y+H;
-   const seesPlayer=onScreen&&d<330&&backroomLineClear(f.x,f.y,P.x,P.y,6,backroomWalls());
-   if(seesPlayer&&!f.detected){f.detected=true;f.detectFlash=.9;sfx(520,760,.12,'triangle',.07);}
+   const onScreen=f.x+f.r>=cam.x&&f.x-f.r<=cam.x+W&&f.y+f.r>=cam.y&&f.y-f.r<=cam.y+H;
+   backroomAggro=onScreen&&d<330&&backroomLineClear(f.x,f.y,P.x,P.y,6,backroomWalls());
+   if(backroomAggro&&!f.detected){f.detected=true;f.detectFlash=.9;sfx(520,760,.12,'triangle',.07);}
    if(f.detectFlash>0)f.detectFlash=Math.max(0,f.detectFlash-dt);
-   if(!seesPlayer&&d>390)f.detected=false;
+   if(!backroomAggro)f.detected=false;
   }
   f.slow=Math.max(0,(f.slow||0)-dt);const slowFactor=f.slow>0?1-Math.min(.75,U.hairSlow*.15):1;
-  let mx=dx/d,my=dy/d;
-  if(mapMode==='backrooms'){
+  let mx=mapMode==='backrooms'&&!backroomAggro?0:dx/d,my=mapMode==='backrooms'&&!backroomAggro?0:dy/d;
+  if(mapMode==='backrooms'&&backroomAggro){
    f.brPathT=(f.brPathT||0)-dt;
    const waypoint=backroomNextStep(f);
    if(waypoint){const px=waypoint.x-f.x,py=waypoint.y-f.y,pd=Math.hypot(px,py)||1;mx=px/pd;my=py/pd;}
@@ -604,7 +615,7 @@ function update(dt){
   }else f.brStuckT=0;
   if(moved.blocked)f.brPathT=0;
   f.rot+=dt*(f.type==3?1:4);
-  if(f.type==3&&(f.cd-=dt)<0){
+  if(f.type==3&&(mapMode!=='backrooms'||backroomAggro)&&(f.cd-=dt)<0){
    f.cd=2.4;f.n++;const aim=Math.atan2(dy,dx);
    for(let i=0;i<(f.n%2?10+bossN:3);i++){const a=f.n%2?i*TAU/(10+bossN):aim+(i-1)*.25,sp=f.n%2?150:220,tier=Math.min(10,Math.floor(time/60));shots.push({x:f.x,y:f.y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,damage:Math.round((f.n%2?5:4)*Math.pow(1.08,tier))})}
   }
@@ -719,7 +730,7 @@ function draw(t){
   const c=['#ff3d81','#ffd23f','#b06bff','#ff5a36'][f.type];g.strokeStyle=c;g.lineWidth=3;
   if(f.warn>0){g.beginPath();g.arc(f.x,f.y,f.r+f.warn*40,0,TAU);g.stroke();continue}
   const customMob=mapMode==='backrooms'&&f.type<3&&drawBackroomMob(f,t);
-  if(mapMode==='backrooms'&&f.detected){g.save();g.globalCompositeOperation='source-over';g.font="bold 30px sans-serif";g.textAlign='center';g.textBaseline='middle';g.lineWidth=5;g.strokeStyle='#241b12';g.strokeText('!',f.x,f.y-f.r-24);g.fillStyle='#ffe45c';g.shadowColor='#ffb52e';g.shadowBlur=12;g.fillText('!',f.x,f.y-f.r-24);g.restore();}
+  if(mapMode==='backrooms'&&f.detected){g.save();g.globalCompositeOperation='source-over';g.font="bold 30px sans-serif";g.textAlign='center';g.textBaseline='middle';g.lineWidth=5;g.strokeStyle='#241b12';g.strokeText('!',f.x,f.y-f.r-48);g.fillStyle='#ffe45c';g.shadowColor='#ffb52e';g.shadowBlur=12;g.fillText('!',f.x,f.y-f.r-48);g.restore();}
   if(!customMob){
    poly(f.x,f.y,f.r,[3,4,6,8][f.type],f.rot);g.globalAlpha=.25;g.lineWidth=10;g.stroke();g.globalAlpha=1;g.lineWidth=3;g.stroke();
    g.fillStyle=c;poly(f.x,f.y,f.r*(f.hp>1?.6:.3),[3,4,6,8][f.type],-f.rot);g.fill();
