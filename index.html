@@ -711,6 +711,8 @@ function draw(t){
  g.save();g.translate(-cam.x,-cam.y);
  
  for(const f of foes){
+  // 백룸에서는 화면 밖 적의 스프라이트·그림자 렌더링을 생략해 화면 가장자리 잔상을 방지한다.
+  if(mapMode==='backrooms'&&(f.x<cam.x-90||f.x>cam.x+W+90||f.y<cam.y-110||f.y>cam.y+H+90))continue;
   const c=['#ff3d81','#ffd23f','#b06bff','#ff5a36'][f.type];g.strokeStyle=c;g.lineWidth=3;
   if(f.warn>0){g.beginPath();g.arc(f.x,f.y,f.r+f.warn*40,0,TAU);g.stroke();continue}
   const customMob=mapMode==='backrooms'&&f.type<3&&drawBackroomMob(f,t);
