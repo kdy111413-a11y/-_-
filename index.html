@@ -296,11 +296,12 @@ function drawBackroomVisibility(){
   points.push([px+Math.cos(a)*dist,py+Math.sin(a)*dist]);
  }
  g.save();g.setTransform(S,0,0,S,0,0);g.globalCompositeOperation='source-over';
- g.fillStyle='rgba(4,5,5,.72)';g.fillRect(0,0,W,H);
- g.globalCompositeOperation='destination-out';
- g.fillStyle='rgba(0,0,0,1)';g.beginPath();
+ // 어둠은 별도 지우기 연산이 아니라 짝수-홀수 채우기로 시야 바깥에만 그린다.
+ // 기존 화면을 destination-out으로 지우지 않으므로 보이는 영역은 원래 밝기를 유지한다.
+ g.fillStyle='rgba(3,5,10,.84)';g.beginPath();
+ g.rect(0,0,W,H);
  points.forEach(([x,y],i)=>{const xx=x-cam.x,yy=y-cam.y;if(i===0)g.moveTo(xx,yy);else g.lineTo(xx,yy);});
- g.closePath();g.fill();g.restore();
+ g.closePath();g.fill('evenodd');g.restore();
 }
 function resize(){const d=Math.min(1.5,devicePixelRatio||1);cv.width=cv.clientWidth*d;cv.height=cv.clientHeight*d;S=Math.min(cv.width,cv.height)/520;W=cv.width/S;H=cv.height/S}
 addEventListener('resize',resize);
