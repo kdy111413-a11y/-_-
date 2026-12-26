@@ -266,6 +266,43 @@ function drawBackroomWalls(){
  g.restore();
 }
 
+function drawBackroomVisibility(){
+ if(!P||state==='menu'||mapMode!=='backrooms')return;
+ const walls=backroomWalls(),radius=365+Math.sin(time*2.1)*9,px=P.x,py=P.y,angles=[];
+ for(let i=0;i<144;i++)angles.push(i*Math.PI*2/144);
+ for(const w of walls){
+  for(const [x,y] of [[w.x,w.y],[w.x+w.w,w.y],[w.x+w.w,w.y+w.h],[w.x,w.y+w.h]]){
+   const dx=x-px,dy=y-py;if(dx*dx+dy*dy<(radius+35)*(radius+35)){const a=Math.atan2(dy,dx);angles.push(a-.001,a,a+.001);}
+  }
+ }
+ const rayBox=(a,w)=>{
+  const dx=Math.cos(a),dy=Math.sin(a);let lo=0,hi=radius;
+  for(const [o,d,mx,mn] of [[px,dx,w.x,w.x+w.w],[py,dy,w.y,w.y+w.h]]){
+   if(Math.abs(d)<1e-8){if(o<mx||o>mn)return radius;continue;}
+   let t1=(mx-o)/d,t2=(mn-o)/d;if(t1>t2){const q=t1;t1=t2;t2=q;}
+   lo=Math.max(lo,t1);hi=Math.min(hi,t2);if(hi<lo)return radius;
+  }
+  return lo>0?lo:radius;
+ };
+ const points=[];
+ for(const a of angles){
+  let dist=radius;
+  for(const w of walls){
+   if(px<w.x-radius||px>w.x+w.w+radius||py<w.y-radius||py>w.y+w.h+radius)continue;
+   dist=Math.min(dist,rayBox(a,w));
+  }
+  points.push([px+Math.cos(a)*dist,py+Math.sin(a)*dist]);
+ }
+ g.save();g.setTransform(S,0,0,S,0,0);g.globalCompositeOperation='source-over';
+ g.fillStyle='rgba(4,5,5,.94)';g.fillRect(0,0,W,H);
+ g.globalCompositeOperation='destination-out';
+ const sx=px-cam.x,sy=py-cam.y;
+ const light=g.createRadialGradient(sx,sy,Math.max(24,radius*.48),sx,sy,radius);
+ light.addColorStop(0,'rgba(0,0,0,1)');light.addColorStop(.72,'rgba(0,0,0,.98)');light.addColorStop(1,'rgba(0,0,0,0)');
+ g.fillStyle=light;g.beginPath();
+ points.forEach(([x,y],i)=>{const xx=x-cam.x,yy=y-cam.y;if(i===0)g.moveTo(xx,yy);else g.lineTo(xx,yy);});
+ g.closePath();g.fill();g.restore();
+}
 function resize(){const d=Math.min(1.5,devicePixelRatio||1);cv.width=cv.clientWidth*d;cv.height=cv.clientHeight*d;S=Math.min(cv.width,cv.height)/520;W=cv.width/S;H=cv.height/S}
 addEventListener('resize',resize);
 function sfx(f,to,len,type='sawtooth',vol=.1){
@@ -397,8 +434,8 @@ function segDist(px,py,ax,ay,bx,by){
 }
 function spawn(){
  let x,y;const a=rnd(0,TAU),r=rnd(170,Math.max(320,Math.max(W,H)*.55));x=P.x+Math.cos(a)*r;y=P.y+Math.sin(a)*r;
- const k=Math.random(),type=time>=120&&k<.4?1:time>35&&k<.15?2:0;
- const tier=Math.min(10,Math.floor(time/60)),baseHp=type==2?24:type==1?16:8,earlyHp=time<120?.75:1,hp=Math.round(baseHp*earlyHp*Math.pow(1.2,tier));foes.push({id:++foeId,x,y,type,hp,max:hp,r:[13,15,22][type],warn:.6,cd:rnd(1,2),rot:0,hit:0});
+ const k=Math.random(),type=mapMode==='backrooms'?(time>=70&&k<.28?2:time>=35&&k<.62?1:0):(time>=120&&k<.4?1:time>35&&k<.15?2:0);
+ const tier=Math.min(10,Math.floor(time/60)),baseHp=type==2?24:type==1?16:8,earlyHp=time<120?.75:1,backroomHp=mapMode==='backrooms'?2.4:1,hp=Math.round(baseHp*earlyHp*backroomHp*Math.pow(1.2,tier));foes.push({id:++foeId,x,y,type,hp,max:hp,r:[16,18,26][type],warn:mapMode==='backrooms'?1.05:.6,cd:rnd(1,2),rot:0,hit:0});
 }
 function hurt(damage=1){
  if(P.safe>0)return;
@@ -450,7 +487,7 @@ function update(dt){
  if(mapMode==='backrooms'&&bossRoom&&!bossRoom.active&&!bossRoom.cleared&&P.x>bossRoom.x+36&&P.x<bossRoom.x+bossRoom.w-36&&P.y>bossRoom.y+36&&P.y<bossRoom.y+bossRoom.h-36){bossRoom.active=true;brVisibleKey='';brVisibleWalls=[];foes=[];shots=[];const hp=220+(bossN-1)*100;foes.push({id:++foeId,x:bossRoom.x+bossRoom.w/2,y:bossRoom.y+bossRoom.h/2-125,type:3,hp,max:hp,r:42,warn:1.2,cd:1.5,rot:0,hit:0,n:0});sfx(80,400,.8,'square',.18)}
  drills=drills.filter(d=>!d.dead);
  spawnT-=dt;
- if(!bossRoom?.active&&spawnT<=0&&foes.length<14+Math.min(10,time/15|0)){spawn();if(time>20&&Math.random()<.4)spawn();spawnT=Math.max(.35,1-time*.01)*Math.pow(.95,Math.min(10,Math.floor(time/60)))}
+ if(!bossRoom?.active&&spawnT<=0&&foes.length<(mapMode==='backrooms'?5:14+Math.min(10,time/15|0))){spawn();if(mapMode!=='backrooms'&&time>20&&Math.random()<.4)spawn();spawnT=Math.max(.35,1-time*.01)*Math.pow(.95,Math.min(10,Math.floor(time/60)))*(mapMode==='backrooms'?1.8:1)}
  if(P.dash){
   P.tetoRepathT=Math.max(0,(P.tetoRepathT||0)-dt);const ox=P.x,oy=P.y;let tx=P.tx,ty=P.ty;const step=2000*dt*U.moveSpeed;
   // 보스가 살아 있는 동안 방 경계 밖으로 돌진 목표가 설정되지 않게 고정한다.
@@ -566,7 +603,7 @@ function update(dt){
    for(let i=0;i<(f.n%2?10+bossN:3);i++){const a=f.n%2?i*TAU/(10+bossN):aim+(i-1)*.25,sp=f.n%2?150:220,tier=Math.min(10,Math.floor(time/60));shots.push({x:f.x,y:f.y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,damage:Math.round((f.n%2?5:4)*Math.pow(1.08,tier))})}
   }
   if(f.type==1&&(f.cd-=dt)<0){f.cd=2;const tier=Math.min(10,Math.floor(time/60));shots.push({x:f.x,y:f.y,vx:dx/d*250,vy:dy/d*250,damage:Math.round(4*Math.pow(1.08,tier))})}
-  if(!P.dash&&d<f.r+7){const tier=Math.min(10,Math.floor(time/60)),baseDamage=f.type==3?9:f.type==2?5:4,earlyDamage=time<120?.65:1;hurt(Math.max(1,Math.round(baseDamage*earlyDamage*Math.pow(1.08,tier))));}
+  if(!P.dash&&d<f.r+7){const tier=Math.min(10,Math.floor(time/60)),baseDamage=f.type==3?9:f.type==2?5:4,earlyDamage=time<120?.65:1;hurt(Math.max(1,Math.round(baseDamage*earlyDamage*Math.pow(1.08,tier)*(mapMode==='backrooms'?1.5:1))));}
  }
  const projectileWalls=mapMode==='backrooms'?backroomWalls():null;
  for(const s of shots){
@@ -574,7 +611,7 @@ function update(dt){
   if(mapMode==='backrooms'&&!s.mine){const walls=projectileWalls,n=Math.max(1,Math.ceil(Math.hypot(s.x-ox,s.y-oy)/5));let hitWall=false;for(let j=1;j<=n;j++){const q=j/n;if(backroomBlocked(ox+(s.x-ox)*q,oy+(s.y-oy)*q,2,walls)){hitWall=true;break;}}if(hitWall){s.x=-1e9;continue;}}
   if(s.mine){const target=foes.find(f=>f.id===s.targetId&&f.warn<=0&&f.hp>0);if(!target){s.x=-1e9;continue;}const dx=target.x-s.x,dy=target.y-s.y,d=Math.hypot(dx,dy)||1,step=420*dt;s.x+=dx/d*step;s.y+=dy/d*step;if(d<target.r+10){dashId++;strike(target,s.damageMult||.5,true);s.x=-1e9}continue}
   const d=Math.hypot(s.x-P.x,s.y-P.y);
-  if(d<11&&!P.dash){hurt(s.damage||3);s.x=-1e9}
+  if(d<11&&!P.dash){hurt((s.damage||3)*(mapMode==='backrooms'?1.35:1));s.x=-1e9}
   else if(d<24&&!s.near&&!P.dash){s.near=true;rings.push({x:P.x,y:P.y,r:14,l:.6,c:'#21e6d8'})}
  }
  shots=shots.filter(s=>s.x>-1e8&&Math.hypot(s.x-P.x,s.y-P.y)<700);
@@ -695,10 +732,13 @@ function draw(t){
  if(state=='play'&&bossGateNotice>0){g.save();g.globalCompositeOperation='source-over';g.textAlign='center';g.font="bold 20px 'Black Han Sans'";g.fillStyle='#fff0a0';g.shadowColor='#000';g.shadowBlur=5;g.fillText('백룸 어딘가에 보스방이 나타났다!',W/2,135);g.restore();}
  if(state=='play')for(let i=0;i<U.max;i++){g.fillStyle='#ffffff30';g.fillRect(P.x-U.max*7+1+i*14,P.y+26,12,5);g.fillStyle=P.en>=i+1?'#21e6d8':'#ff3d81';g.fillRect(P.x-U.max*7+1+i*14,P.y+26,12*clamp(P.en-i,0,1),5)}
  g.restore();
- // 백룸 플레이 화면에 은은한 어두운 톤을 더해 분위기를 차분하게 만든다. HUD는 밝기를 유지한다.
+ // 벽 모서리를 기준으로 시야 다각형을 계산해 벽 뒤 공간을 가린다.
+ if(mapMode==='backrooms'&&state!=='menu')drawBackroomVisibility();
+ // 불안정한 형광등을 표현하는 짧은 화면 깜빡임.
  if(mapMode==='backrooms'&&state!=='menu'){
   g.save();g.setTransform(S,0,0,S,0,0);g.globalCompositeOperation='source-over';
-  g.fillStyle='rgba(18,14,8,0.16)';g.fillRect(0,0,W,H);g.restore();
+  const flicker=Math.sin(time*17.3)>0.992?.22:0;
+  g.fillStyle='rgba(18,14,8,'+(0.08+flicker)+')';g.fillRect(0,0,W,H);g.restore();
  }
  // 보스방이 생성되면 화면 가장자리 화살표가 방 중심 방향을 계속 가리킨다.
  if(mapMode==='backrooms'&&state==='play'&&bossRoom&&!bossRoom.cleared){
