@@ -388,6 +388,7 @@ function strike(f,mult=1,noExplosion=false,noShock=false){
  f.hit=dashId;f.hp-=U.atk*(mult||1)*(U.damageMult||1)*charMult*rageMult;stop=.045;
  if(sel===1&&U.shock>0&&!noShock){const radius=48+U.shock*18;rings.push({x:f.x,y:f.y,r:radius*.4,l:1,c:'#8deaff'});for(const e of foes)if(e!==f&&e.hp>0&&Math.hypot(e.x-f.x,e.y-f.y)<radius+e.r)strike(e,U.shock,true,true);}
  if(f.hp>0){if(f.type==3){score+=20}boom(f.x,f.y,'#eafffd',6,.6);sfx(300,200,.1,'square');return}
+ if(mpChannel&&mpIsHost)mpChannel.send({type:'broadcast',event:'team-kill',payload:{id:f.id,type:f.type}}).catch(()=>{});
  P.en=Math.min(U.max,P.en+.1);combo++;comboT=2.2;killXP++;if(U.bloodBonus>0)U.bloodStacks=Math.min(5,U.bloodStacks+1);score+=Math.round((f.type+1)*10*Math.min(combo,20)*mult);
  boom(f.x,f.y,['#ff3d81','#ffd23f','#b06bff','#ff5a36'][f.type],14);
  if(sel===2&&U.drillBoom>0&&!noExplosion){const radius=(40+U.drillBoom*10)*U.drillBlast,blastDamage=.18+U.drillBoom*.12;boom(f.x,f.y,'#ff9b3d',9,.65);for(const e of foes)if(e!==f&&e.hp>0&&e.warn<=0&&Math.hypot(e.x-f.x,e.y-f.y)<radius+e.r){strike(e,blastDamage,true);if(e.hp>0&&U.residualBlast>0)strike(e,U.residualBlast,true,true)}}
