@@ -781,7 +781,7 @@ async function mpOpenRoom(code,host){
  ch.subscribe(async status=>{
   if(status==='SUBSCRIBED'){
    await ch.track({id:mpId,name:($('nick').value.trim()||'플레이어').slice(0,10),sel,joinedAt:Date.now()});
-   setTimeout(()=>{mpPresence();if(mpCount()>4){mpStatus('방이 가득 찼습니다.');await ch.unsubscribe();mpChannel=null;mpRoom='';$('go').disabled=false;$('go').textContent='시작';}},350);
+   setTimeout(async()=>{mpPresence();if(mpCount()>4){mpStatus('방이 가득 찼습니다.');await ch.untrack();await ch.unsubscribe();mpChannel=null;mpRoom='';$('leaveRoomBtn').style.display='none';$('createRoomBtn').disabled=false;$('joinRoomBtn').disabled=false;$('go').disabled=false;$('go').textContent='시작';}},350);
   }else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'){mpStatus('방 연결 실패. 다시 시도해 주세요.');}
  });
  $('leaveRoomBtn').style.display='block';$('createRoomBtn').disabled=true;$('joinRoomBtn').disabled=true;mpPresence();
