@@ -268,7 +268,7 @@ function drawBackroomWalls(){
 
 function drawBackroomVisibility(){
  if(!P||state==='menu'||mapMode!=='backrooms')return;
- const walls=backroomWalls(),radius=365+Math.sin(time*2.1)*9,px=P.x,py=P.y,angles=[];
+ const walls=backroomWalls(),sx=P.x-cam.x,sy=P.y-cam.y,radius=Math.hypot(Math.max(sx,W-sx),Math.max(sy,H-sy))+24,px=P.x,py=P.y,angles=[];
  for(let i=0;i<144;i++)angles.push(i*Math.PI*2/144);
  for(const w of walls){
   for(const [x,y] of [[w.x,w.y],[w.x+w.w,w.y],[w.x+w.w,w.y+w.h],[w.x,w.y+w.h]]){
@@ -294,12 +294,9 @@ function drawBackroomVisibility(){
   points.push([px+Math.cos(a)*dist,py+Math.sin(a)*dist]);
  }
  g.save();g.setTransform(S,0,0,S,0,0);g.globalCompositeOperation='source-over';
- g.fillStyle='rgba(4,5,5,.94)';g.fillRect(0,0,W,H);
+ g.fillStyle='rgba(4,5,5,.72)';g.fillRect(0,0,W,H);
  g.globalCompositeOperation='destination-out';
- const sx=px-cam.x,sy=py-cam.y;
- const light=g.createRadialGradient(sx,sy,Math.max(24,radius*.48),sx,sy,radius);
- light.addColorStop(0,'rgba(0,0,0,1)');light.addColorStop(.72,'rgba(0,0,0,.98)');light.addColorStop(1,'rgba(0,0,0,0)');
- g.fillStyle=light;g.beginPath();
+ g.fillStyle='rgba(0,0,0,1)';g.beginPath();
  points.forEach(([x,y],i)=>{const xx=x-cam.x,yy=y-cam.y;if(i===0)g.moveTo(xx,yy);else g.lineTo(xx,yy);});
  g.closePath();g.fill();g.restore();
 }
@@ -580,7 +577,13 @@ function update(dt){
  for(const f of foes){
   if(f.warn>0){f.warn-=dt;continue}
   const dx=P.x-f.x,dy=P.y-f.y,d=Math.hypot(dx,dy)||1,v=[75+Math.min(70,time),25,45,d>420?220:34][f.type];
-  
+  if(mapMode==='backrooms'){
+   const onScreen=f.x>=cam.x&&f.x<=cam.x+W&&f.y>=cam.y&&f.y<=cam.y+H;
+   const seesPlayer=onScreen&&d<330&&backroomLineClear(f.x,f.y,P.x,P.y,6,backroomWalls());
+   if(seesPlayer&&!f.detected){f.detected=true;f.detectFlash=.9;sfx(520,760,.12,'triangle',.07);}
+   if(f.detectFlash>0)f.detectFlash=Math.max(0,f.detectFlash-dt);
+   if(!seesPlayer&&d>390)f.detected=false;
+  }
   f.slow=Math.max(0,(f.slow||0)-dt);const slowFactor=f.slow>0?1-Math.min(.75,U.hairSlow*.15):1;
   let mx=dx/d,my=dy/d;
   if(mapMode==='backrooms'){
@@ -711,6 +714,7 @@ function draw(t){
   const c=['#ff3d81','#ffd23f','#b06bff','#ff5a36'][f.type];g.strokeStyle=c;g.lineWidth=3;
   if(f.warn>0){g.beginPath();g.arc(f.x,f.y,f.r+f.warn*40,0,TAU);g.stroke();continue}
   const customMob=mapMode==='backrooms'&&f.type<3&&drawBackroomMob(f,t);
+  if(mapMode==='backrooms'&&f.detected){g.save();g.globalCompositeOperation='source-over';g.font="bold 30px sans-serif";g.textAlign='center';g.textBaseline='middle';g.lineWidth=5;g.strokeStyle='#241b12';g.strokeText('!',f.x,f.y-f.r-24);g.fillStyle='#ffe45c';g.shadowColor='#ffb52e';g.shadowBlur=12;g.fillText('!',f.x,f.y-f.r-24);g.restore();}
   if(!customMob){
    poly(f.x,f.y,f.r,[3,4,6,8][f.type],f.rot);g.globalAlpha=.25;g.lineWidth=10;g.stroke();g.globalAlpha=1;g.lineWidth=3;g.stroke();
    g.fillStyle=c;poly(f.x,f.y,f.r*(f.hp>1?.6:.3),[3,4,6,8][f.type],-f.rot);g.fill();
@@ -737,8 +741,8 @@ function draw(t){
  // 불안정한 형광등을 표현하는 짧은 화면 깜빡임.
  if(mapMode==='backrooms'&&state!=='menu'){
   g.save();g.setTransform(S,0,0,S,0,0);g.globalCompositeOperation='source-over';
-  const flicker=Math.sin(time*17.3)>0.992?.22:0;
-  g.fillStyle='rgba(18,14,8,'+(0.08+flicker)+')';g.fillRect(0,0,W,H);g.restore();
+  const flicker=Math.sin(time*17.3)>0.996?.10:0;
+  g.fillStyle='rgba(18,14,8,'+(0.035+flicker)+')';g.fillRect(0,0,W,H);g.restore();
  }
  // 보스방이 생성되면 화면 가장자리 화살표가 방 중심 방향을 계속 가리킨다.
  if(mapMode==='backrooms'&&state==='play'&&bossRoom&&!bossRoom.cleared){
