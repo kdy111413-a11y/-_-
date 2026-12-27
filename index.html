@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>섬광 베기 v2.27</title>
+<title>섬광 베기 v2.28</title>
 <meta name="claude:search" content="터치한 곳으로 순식간에 돌진해 적을 베는 빠른 액션 게임입니다. 어두운 청록 바탕에 네온 잔상, 파편, 화면 흔들림 효과가 있습니다. Neon dash slash arena action game.">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&display=swap" rel="stylesheet">
 <style>
@@ -290,7 +290,7 @@ function drawBackroomWalls(){
    // 검은 띠는 세로 가짜 벽의 위쪽 경계에서 아래로 실제 세로벽 길이만큼 칠한다.
    if(BR_WALL_SIDE.complete&&BR_WALL_SIDE.naturalWidth){const pattern=g.createPattern(BR_WALL_SIDE,'repeat');if(pattern){g.fillStyle=pattern;g.fillRect(x,exY,ww,extensionH);}}
    else{g.fillStyle='#88743b';g.fillRect(x,exY,ww,extensionH);}
-   g.fillStyle='#050608';g.fillRect(x,exY,ww,w.h);
+   g.save();g.globalAlpha=.28;g.fillStyle='#050608';g.fillRect(x,exY,ww,w.h);g.restore();
    g.fillStyle='rgba(48,42,27,.65)';g.fillRect(x,exY,4,extensionH);
    g.fillStyle='rgba(216,193,110,.55)';g.fillRect(x,exY,3,extensionH);
    g.fillStyle='rgba(48,42,27,.45)';g.fillRect(x,exY,ww,4);g.fillRect(x,exY+extensionH-4,ww,4);
