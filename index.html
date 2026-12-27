@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>섬광 베기 v2.29</title>
+<title>섬광 베기 v2.30</title>
 <meta name="claude:search" content="터치한 곳으로 순식간에 돌진해 적을 베는 빠른 액션 게임입니다. 어두운 청록 바탕에 네온 잔상, 파편, 화면 흔들림 효과가 있습니다. Neon dash slash arena action game.">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&display=swap" rel="stylesheet">
 <style>
@@ -376,6 +376,7 @@ function drawBackroomVisibility(){
  g.closePath();g.clip();
  g.translate(-cam.x,-cam.y);
  for(const w of walls){
+  // 실제 충돌 벽의 플레이어 쪽 면만 밝게 다시 그린다. 가짜 연장부는 여기서 제외한다.
   if(w.w>w.h){
    const x=w.x-2,y=w.y-28*.72,ww=w.w+4,hh=28;
    if(BR_WALL_FRONT.complete&&BR_WALL_FRONT.naturalWidth)g.drawImage(BR_WALL_FRONT,x,y,ww,hh);
