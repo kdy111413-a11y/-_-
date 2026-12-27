@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>섬광 베기 v2.31</title>
+<title>섬광 베기 v2.32</title>
 <meta name="claude:search" content="터치한 곳으로 순식간에 돌진해 적을 베는 빠른 액션 게임입니다. 어두운 청록 바탕에 네온 잔상, 파편, 화면 흔들림 효과가 있습니다. Neon dash slash arena action game.">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&display=swap" rel="stylesheet">
 <style>
@@ -342,8 +342,7 @@ function drawBackroomVisibility(){
  angles.sort((a,b)=>a-b);
  const rayBox=(a,w)=>{
   const dx=Math.cos(a),dy=Math.sin(a);let enter=-Infinity,exit=Infinity;
-  const facePad=22;
-   for(const [o,d,mn,mx] of [[px,dx,w.x-facePad,w.x+w.w+facePad],[py,dy,w.y-facePad,w.y+w.h+facePad]]){
+  for(const [o,d,mn,mx] of [[px,dx,w.x,w.x+w.w],[py,dy,w.y,w.y+w.h]]){
    if(Math.abs(d)<1e-8){if(o<mn||o>mx)return radius;continue;}
    let t1=(mn-o)/d,t2=(mx-o)/d;if(t1>t2){const q=t1;t1=t2;t2=q;}
    enter=Math.max(enter,t1);exit=Math.min(exit,t2);if(exit<enter)return radius;
