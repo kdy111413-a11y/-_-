@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>섬광 베기 v2.20</title>
+<title>섬광 베기 v2.21</title>
 <meta name="claude:search" content="터치한 곳으로 순식간에 돌진해 적을 베는 빠른 액션 게임입니다. 어두운 청록 바탕에 네온 잔상, 파편, 화면 흔들림 효과가 있습니다. Neon dash slash arena action game.">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&display=swap" rel="stylesheet">
 <style>
@@ -301,6 +301,8 @@ function drawBackroomWalls(){
    g.fillStyle='#d8c16e';g.fillRect(x,y,4,hh);
    g.fillStyle='#443821';g.fillRect(x+ww-6,y,6,hh);
    g.fillStyle='rgba(255,230,150,.16)';g.fillRect(x+4,y+2,2,hh-4);
+   // 세로 가짜 벽의 검은 띠를 마지막에 다시 그려 실제 벽과 겹칠 때도 검은색이 위에 오게 한다.
+   g.fillStyle='#050608';g.fillRect(x,exY,ww,w.h);
   }
   g.globalAlpha=1;
  }
