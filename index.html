@@ -966,12 +966,16 @@ function releaseJoystick(e){if(e.pointerId!==joyPointer)return;joyPointer=null;j
 movePad.addEventListener('pointerup',releaseJoystick);
 movePad.addEventListener('pointercancel',releaseJoystick);
 const SHOP_ITEMS=[
- {id:'chips',name:'감자칩',icon:'🍟',price:45,desc:'체력 5 회복',apply:()=>{P.hp=Math.min(P.maxHp,P.hp+5)}},
+ {id:'cola',name:'콜라',icon:'🥤',price:45,desc:'체력 5 회복',apply:()=>{P.hp=Math.min(P.maxHp,P.hp+5)}},
+ {id:'energy',name:'번개 음료',icon:'⚡',price:65,desc:'대시 게이지 1칸 회복',apply:()=>{P.en=Math.min(U.max,P.en+1)}},
+ {id:'tea',name:'녹차',icon:'🍵',price:40,desc:'대시 게이지 회복 속도 +35% · 20초',apply:()=>{P.shopBuffs.push({key:'regen',amount:.35,until:time+20});U.regen+=.35}},
+ {id:'chips',name:'감자칩',icon:'🥔',price:45,desc:'체력 5 회복',apply:()=>{P.hp=Math.min(P.maxHp,P.hp+5)}},
+ {id:'choco',name:'초코바',icon:'🍫',price:65,desc:'체력 8 회복',apply:()=>{P.hp=Math.min(P.maxHp,P.hp+8)}},
+ {id:'cookie',name:'쿠키',icon:'🍪',price:50,desc:'체력 6 회복',apply:()=>{P.hp=Math.min(P.maxHp,P.hp+6)}},
+ {id:'candy',name:'사탕',icon:'🍬',price:35,desc:'체력 4 회복',apply:()=>{P.hp=Math.min(P.maxHp,P.hp+4)}},
  {id:'ice',name:'아이스크림',icon:'🍦',price:65,desc:'체력 8 회복',apply:()=>{P.hp=Math.min(P.maxHp,P.hp+8)}},
  {id:'milk',name:'우유',icon:'🥛',price:75,desc:'최대 체력 +3, 체력 3 회복',apply:()=>{P.maxHp+=3;P.hp=Math.min(P.maxHp,P.hp+3)}},
- {id:'bandage',name:'응급 붕대',icon:'🩹',price:90,desc:'체력 15 회복',apply:()=>{P.hp=Math.min(P.maxHp,P.hp+15)}},
- {id:'tea',name:'녹차',icon:'🍵',price:40,desc:'대시 게이지 회복 속도 +35% · 20초',apply:()=>{P.shopBuffs.push({key:'regen',amount:.35,until:time+20});U.regen+=.35}},
- {id:'jelly',name:'에너지 젤리',icon:'🟣',price:45,desc:'대시 게이지 1칸 회복',apply:()=>{P.en=Math.min(U.max,P.en+1)}}
+ {id:'jelly',name:'젤리',icon:'🟣',price:45,desc:'대시 게이지 1칸 회복',apply:()=>{P.en=Math.min(U.max,P.en+1)}}
 ];
 let vendingOffer=[];
 function openVending(){
