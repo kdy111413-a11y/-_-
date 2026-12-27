@@ -803,6 +803,8 @@ function draw(t){
 }
 let last=0;
 function loop(ms){
+ movePad.style.display=state==='play'?'block':'none';
+ if(state!=='play'&&joyPointer!==null){joyPointer=null;joyX=0;joyY=0;moveKnob.style.transform='translate(0,0)';}
  const dt=Math.min(.033,(ms-last)/1000);last=ms;
  shake*=.88;flash-=dt*3;
  if(stop>0)stop-=dt;else update(state=='over'?dt*.3:dt);
