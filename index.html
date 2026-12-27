@@ -867,7 +867,7 @@ movePad.addEventListener('pointerup',releaseJoystick);
 movePad.addEventListener('pointercancel',releaseJoystick);
 function aim(e){const r=cv.getBoundingClientRect();return[(e.clientX-r.left)/r.width*W+cam.x,(e.clientY-r.top)/r.height*H+cam.y]}
 function tetoAutoAttack(destination){if(state==='play')dash(destination[0],destination[1],true,destination);}
-cv.addEventListener('pointerdown',e=>{e.preventDefault();if(state!=='play')return;const p=aim(e);if(sel===2){tetoAutoAttack(p);return;}dash(...p);});
+cv.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();});
 $('pauseBtn').onclick=()=>{if(state==='play'){state='pause';renderPauseAugments();$('pausePanel').style.display='flex';}};
 $('resumeBtn').onclick=()=>{if(state==='pause'){$('pausePanel').style.display='none';state='play';}};
 $('giveUpBtn').onclick=()=>{if(state==='pause'){$('pausePanel').style.display='none';$('pauseBtn').style.display='none';state='menu';$('menu').style.display='flex';$('t').textContent='섬광 베기';$('d').textContent='캐릭터를 고르고 시작하세요.\\n적 공격을 아슬아슬하게 피하면 게이지 회복!';$('go').textContent='시작';}};
@@ -1120,7 +1120,7 @@ movePad.addEventListener('pointerup',releaseJoystick);
 movePad.addEventListener('pointercancel',releaseJoystick);
 function aim(e){const r=cv.getBoundingClientRect();return[(e.clientX-r.left)/r.width*W+cam.x,(e.clientY-r.top)/r.height*H+cam.y]}
 function tetoAutoAttack(destination){if(state==='play')dash(destination[0],destination[1],true,destination);}
-cv.addEventListener('pointerdown',e=>{e.preventDefault();if(state!=='play')return;const p=aim(e);if(sel===2){tetoAutoAttack(p);return;}dash(...p);});
+cv.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();});
 $('pauseBtn').onclick=()=>{if(state==='play'){state='pause';renderPauseAugments();$('pausePanel').style.display='flex';}};
 $('resumeBtn').onclick=()=>{if(state==='pause'){$('pausePanel').style.display='none';state='play';}};
 $('giveUpBtn').onclick=()=>{if(state==='pause'){$('pausePanel').style.display='none';$('pauseBtn').style.display='none';state='menu';$('menu').style.display='flex';$('t').textContent='섬광 베기';$('d').textContent='캐릭터를 고르고 시작하세요.\\n적 공격을 아슬아슬하게 피하면 게이지 회복!';$('go').textContent='시작';}};
