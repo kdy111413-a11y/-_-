@@ -332,14 +332,15 @@ function drawBackroomWalls(){
  g.restore();
 }
 function setBackroomProjection(ctx){
- // 2D 사선 투영: 바닥 좌표는 유지하고 화면 표시만 기울인다.
- const k=.35,q=.72;
- ctx.transform(1,0,k,q,-cam.x-k*cam.y-k*H/2,-q*cam.y+(1-q)*H/2);
+ // 고정 사선 탑뷰: X축은 가로로 유지하고 바닥의 깊이(Y축)만 원근 압축한다.
+ // 화면 전체를 회전/기울이는 전단 변환이 아니라, 바닥 평면의 깊이를 줄이는 2.5D 투영이다.
+ const depthScale=.58;
+ ctx.transform(1,0,0,depthScale,-cam.x,-cam.y*depthScale+H*.21);
 }
 function drawBackroomVisibility(){
  if(!P||state==='menu'||mapMode!=='backrooms')return;
  const walls=backroomWalls(),sx=P.x-cam.x,sy=P.y-cam.y,radius=Math.hypot(Math.max(sx,W-sx),Math.max(sy,H-sy))+24,px=P.x,py=P.y;
- const k=.35,q=.72,project=(x,y)=>[x-cam.x+k*(y-cam.y)-k*H/2,q*(y-cam.y)+(1-q)*H/2];
+ const depthScale=.58,project=(x,y)=>[x-cam.x,depthScale*(y-cam.y)+H*.21];
  const sightKey=brVisibleKey+'|'+Math.round(px/6)+'|'+Math.round(py/6)+'|'+W+'|'+H;
  // 실제 벽의 발자국/앞면만 시야를 막는다. 위로 100px 늘린 가짜 벽은 시야 차폐체가 아니다.
  const sightBounds=w=>{
