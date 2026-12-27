@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>섬광 베기 v2.21</title>
+<title>섬광 베기 v2.22</title>
 <meta name="claude:search" content="터치한 곳으로 순식간에 돌진해 적을 베는 빠른 액션 게임입니다. 어두운 청록 바탕에 네온 잔상, 파편, 화면 흔들림 효과가 있습니다. Neon dash slash arena action game.">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&display=swap" rel="stylesheet">
 <style>
@@ -305,6 +305,27 @@ function drawBackroomWalls(){
    g.fillStyle='#050608';g.fillRect(x,exY,ww,w.h);
   }
   g.globalAlpha=1;
+ }
+ // 가로·세로 가짜 벽이 겹치는 교차부는 경계선을 지우고 하나의 벽면처럼 이어 붙인다.
+ const junctionWalls=backroomWalls();
+ for(let i=0;i<junctionWalls.length;i++){
+  const a=junctionWalls[i];if(a.w<=a.h)continue;
+  for(let j=0;j<junctionWalls.length;j++){
+   const b=junctionWalls[j];if(b.w>=b.h)continue;
+   const ax1=a.x,ax2=a.x+a.w,ay1=a.y-100,ay2=a.y;
+   const bx1=b.x-28*.72,bx2=bx1+28,by1=b.y-100,by2=b.y;
+   const ix1=Math.max(ax1,bx1),ix2=Math.min(ax2,bx2),iy1=Math.max(ay1,by1),iy2=Math.min(ay2,by2);
+   if(ix2<=ix1||iy2<=iy1)continue;
+   g.save();g.globalAlpha=1;
+   if(BR_WALL_FRONT.complete&&BR_WALL_FRONT.naturalWidth){
+    const pattern=g.createPattern(BR_WALL_FRONT,'repeat');if(pattern){g.fillStyle=pattern;g.fillRect(ix1,iy1,ix2-ix1,iy2-iy1);}
+    else{g.fillStyle='#a18b45';g.fillRect(ix1,iy1,ix2-ix1,iy2-iy1);}
+   }else{g.fillStyle='#a18b45';g.fillRect(ix1,iy1,ix2-ix1,iy2-iy1);}
+   // 두 검은 상단 띠가 실제로 겹치는 구간만 이어서 칠해 교차부의 띠도 끊기지 않게 한다.
+   const sy1=Math.max(ay1,by1),sy2=Math.min(ay1+28,by1+28,iy2);
+   if(sy2>sy1){g.fillStyle='#050608';g.fillRect(ix1,sy1,ix2-ix1,sy2-sy1);}
+   g.restore();
+  }
  }
  g.restore();
 }
