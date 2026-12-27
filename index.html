@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>섬광 베기 v2.17</title>
+<title>섬광 베기 v2.18</title>
 <meta name="claude:search" content="터치한 곳으로 순식간에 돌진해 적을 베는 빠른 액션 게임입니다. 어두운 청록 바탕에 네온 잔상, 파편, 화면 흔들림 효과가 있습니다. Neon dash slash arena action game.">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&display=swap" rel="stylesheet">
 <style>
@@ -269,7 +269,8 @@ function drawBackroomWalls(){
    const x=w.x-2,y=w.y-depth*.72,ww=w.w+4,hh=depth,extensionH=100,exY=w.y-extensionH;
    // 장식용 연장 벽과 그림자: 실제 충돌 판정은 원래 벽에만 남긴다.
    g.save();g.globalAlpha=1;
-   
+   // 가짜 벽 위쪽에 천장처럼 보이는 검은 띠를 실제 벽 두께만큼 추가한다.
+   g.fillStyle='#050608';g.fillRect(w.x,exY-depth,w.w,depth);
    if(BR_WALL_FRONT.complete&&BR_WALL_FRONT.naturalWidth){const pattern=g.createPattern(BR_WALL_FRONT,'repeat');if(pattern){g.fillStyle=pattern;g.fillRect(w.x,exY,w.w,extensionH);}}
    else{g.fillStyle='#a18b45';g.fillRect(w.x,exY,w.w,extensionH);}
    g.fillStyle='rgba(48,42,27,.65)';g.fillRect(w.x,exY,w.w,5);
@@ -286,7 +287,8 @@ function drawBackroomWalls(){
    const x=w.x-depth*.72,y=w.y-2,ww=depth,hh=w.h+4,extensionH=100,exY=w.y-extensionH;
    // 세로벽도 위쪽으로만 통과 가능한 시각 연장부를 만든다. 옆으로 넓히지 않으며 충돌 박스에는 추가하지 않는다.
    g.save();g.globalAlpha=1;
-   
+   // 세로 가짜 벽에도 실제 벽 두께와 같은 검은 천장 연결부를 위쪽에 표시한다.
+   g.fillStyle='#050608';g.fillRect(x,exY-depth,ww,depth);
    if(BR_WALL_SIDE.complete&&BR_WALL_SIDE.naturalWidth){const pattern=g.createPattern(BR_WALL_SIDE,'repeat');if(pattern){g.fillStyle=pattern;g.fillRect(x,exY,ww,extensionH);}}
    else{g.fillStyle='#88743b';g.fillRect(x,exY,ww,extensionH);}
    g.fillStyle='rgba(48,42,27,.65)';g.fillRect(x,exY,4,extensionH);
