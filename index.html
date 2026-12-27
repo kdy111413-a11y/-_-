@@ -28,7 +28,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 .shopItem{min-width:0;background:#292b3b;border:2px solid #85839d;border-radius:9px;padding:9px 5px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:5px}
 .shopIcon{font-size:2rem;line-height:1.3}.shopName{font-size:.9rem}.shopDesc{font-size:.68rem;opacity:.85;min-height:2.5em;line-height:1.3}.shopPrice{font-size:.85rem;color:#ffd45a}
 .shopBuy{width:100%;padding:6px 2px!important;font-size:.85rem!important;transform:none!important;box-shadow:0 3px 0 #111!important;border-radius:5px}
-.shopBuy:disabled{opacity:.35}
+.shopBuy:disabled{opacity:.35}\n.shopSoldOut{opacity:.58;filter:grayscale(.8)}.shopSoldOut .shopPrice{color:#ff8d8d}.shopSoldOut .shopBuy:disabled{opacity:1;background:#555;color:#ddd;box-shadow:0 3px 0 #222!important}
 #shopMessage{text-align:center;color:#ff9c9c;padding:14px 4px;display:none}
 #shopHint{font-size:.75rem;opacity:.75;text-align:center;margin-top:10px}
 @media(max-width:420px){#shopPanel{padding:10px}#shopGrid{gap:6px}.shopItem{padding:7px 3px}.shopDesc{font-size:.62rem}}
@@ -502,7 +502,7 @@ function update(dt){
   if(Math.random()<.42){
    const a=rnd(0,TAU),d=Math.max(W,H)*.48+110;let x=P.x+Math.cos(a)*d,y=P.y+Math.sin(a)*d;
    if(mapMode==='backrooms'){const p=backroomSafePoint(x,y,24);x=p.x;y=p.y;}
-   vending={x,y,soldOut:Math.random()<.5,used:false};
+   vending={x,y,used:false};
   }
   vendingSpawnT=rnd(26,39);
  }
@@ -789,9 +789,9 @@ function draw(t){
   g.save();g.translate(c.x,c.y+Math.sin(t*5+c.age)*3);g.fillStyle='#ffd34e';g.strokeStyle='#7a4b14';g.lineWidth=3;g.beginPath();g.arc(0,0,9,0,TAU);g.fill();g.stroke();g.fillStyle='#fff0a0';g.font='bold 10px sans-serif';g.textAlign='center';g.fillText('$',0,4);g.restore();
  }
  if(vending){
-  g.save();g.translate(vending.x,vending.y);g.fillStyle='#191c29';g.fillRect(-20,-31,40,62);g.fillStyle=vending.soldOut?'#777':'#c52e49';g.fillRect(-17,-28,34,56);g.fillStyle='#101a28';g.fillRect(-13,-21,26,30);
+  g.save();g.translate(vending.x,vending.y);g.fillStyle='#191c29';g.fillRect(-20,-31,40,62);g.fillStyle='#c52e49';g.fillRect(-17,-28,34,56);g.fillStyle='#101a28';g.fillRect(-13,-21,26,30);
   for(let i=0;i<3;i++){g.fillStyle=['#ff6677','#4da8ff','#5cc78b'][i];g.fillRect(-10+i*9,-17,6,13);}
-  g.fillStyle='#292333';g.fillRect(-11,13,22,8);g.fillStyle='#fff';g.font='bold 7px sans-serif';g.textAlign='center';g.fillText(vending.soldOut?'OUT':'SHOP',0,-24);g.restore();
+  g.fillStyle='#292333';g.fillRect(-11,13,22,8);g.fillStyle='#fff';g.font='bold 7px sans-serif';g.textAlign='center';g.fillText('SHOP',0,-24);g.restore();
  }
  for(const s of shots){line(s.x-s.vx*.08,s.y-s.vy*.08,s.x,s.y,s.mine?'#21e6d8':'#ffd23f',s.mine?7:5)}
  for(const c of cuts){const w=(fever>0?22:9)*c.l;if(c.tetoTrail){line(c.x,c.y,c.x2,c.y2,`rgba(255,255,255,${c.l*.18})`,w*.85);line(c.x,c.y,c.x2,c.y2,`rgba(255,255,255,${c.l*.7})`,w*.32)}else{line(c.x,c.y,c.x2,c.y2,`rgba(33,230,216,${c.l*.6})`,w);line(c.x,c.y,c.x2,c.y2,`rgba(255,255,255,${c.l})`,w*.3)}}
@@ -983,9 +983,9 @@ function openVending(){
  if(!vending||vending.used||Math.hypot(P.x-vending.x,P.y-vending.y)>92)return;
  vending.used=true;const machine=vending;vending=null;shopOpen=true;
  $('shopOverlay').style.display='flex';$('shopCoins').textContent='🪙 '+money;
- $('shopMessage').style.display=machine.soldOut?'block':'none';$('shopGrid').style.display=machine.soldOut?'none':'grid';
- vendingOffer=SHOP_ITEMS.slice().sort(()=>Math.random()-.5).slice(0,6);
- $('shopGrid').innerHTML=vendingOffer.map((it,i)=>'<div class="shopItem"><div class="shopIcon">'+it.icon+'</div><div class="shopName">'+it.name+'</div><div class="shopDesc">'+it.desc+'</div><div class="shopPrice">🪙 '+it.price+'</div><button class="shopBuy" data-buy="'+i+'" '+(money<it.price?'disabled':'')+'>구매</button></div>').join('');
+ $('shopMessage').style.display='none';$('shopGrid').style.display='grid';
+ vendingOffer=SHOP_ITEMS.slice().sort(()=>Math.random()-.5).slice(0,6).map(it=>Object.assign({},it,{soldOut:Math.random()<.5}));
+ $('shopGrid').innerHTML=vendingOffer.map((it,i)=>'<div class="shopItem '+(it.soldOut?'shopSoldOut':'')+'"><div class="shopIcon">'+it.icon+'</div><div class="shopName">'+it.name+'</div><div class="shopDesc">'+it.desc+'</div><div class="shopPrice">🪙 '+it.price+'</div><button class="shopBuy" data-buy="'+i+'" '+(it.soldOut||money<it.price?'disabled':'')+'>'+(it.soldOut?'품절':'구매')+'</button></div>').join('');
  $('shopGrid').querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>buyVendingItem(+b.dataset.buy));
  $('attackBtn').style.display='none';$('interactBtn').style.display='none';
 }
