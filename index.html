@@ -258,7 +258,7 @@ function backroomNextStep(f){
  while(f.brPathI<f.brPath.length-1&&Math.hypot(f.brPath[f.brPathI].x-f.x,f.brPath[f.brPathI].y-f.y)<9)f.brPathI++;
  return f.brPath[f.brPathI]||null;
 }
-function backroomSightWalls(){return backroomWalls().flatMap(w=>w.w>w.h?[w,{x:w.x,y:w.y-100,w:w.w,h:100}]:[w]);}
+function backroomSightWalls(){return backroomWalls().flatMap(w=>w.w>w.h?[w,{x:w.x,y:w.y-100,w:w.w,h:100}]:[w,{x:w.x-100,y:w.y,w:100,h:w.h}]);}
 function drawBackroomWalls(){
  const walls=backroomWalls();g.save();g.globalCompositeOperation='source-over';
  for(const w of walls){
