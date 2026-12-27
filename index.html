@@ -15,9 +15,10 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 #movePad:after{content:'';position:absolute;left:50%;top:50%;width:48px;height:48px;margin:-24px;border:1px solid #b8fff455;border-radius:50%;pointer-events:none}
 #moveKnob{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#eafffd,#21e6d8 70%);border:2px solid #eafffd;box-shadow:0 0 18px #21e6d899;transform:translate(0,0);pointer-events:none}
 @media(max-width:520px){#movePad{width:120px;height:120px}#moveKnob{width:50px;height:50px;margin:-25px}}
-#attackBtn,#interactBtn{position:absolute;z-index:7;display:none;right:max(22px,env(safe-area-inset-right));width:76px;height:76px;padding:0;border-radius:50%;transform:none;box-shadow:0 0 0 4px #ffffff35,0 5px 0 #17343a;background:#ff3d81;color:white;font-size:1rem;touch-action:manipulation}
+#attackBtn,#interactBtn{position:absolute;z-index:7;display:none;align-items:center;justify-content:center;flex-direction:column;gap:1px;right:max(22px,env(safe-area-inset-right));width:76px;height:76px;padding:0;border:2px solid #ffd7e5;border-radius:50%;transform:none;box-shadow:0 0 0 4px #ffffff35,0 5px 0 #17343a, inset 0 3px 8px #ffffff55;background:radial-gradient(circle at 35% 25%,#ff779f,#c51650 72%);color:white;font-size:1.55rem;touch-action:none;user-select:none;-webkit-user-select:none}
+#attackBtn small,#interactBtn small{font-size:11px;font-weight:900;line-height:1.1;text-shadow:0 1px 3px #000}
 #attackBtn{bottom:max(28px,env(safe-area-inset-bottom));}
-#interactBtn{right:max(110px,calc(env(safe-area-inset-right) + 110px));bottom:max(43px,calc(env(safe-area-inset-bottom) + 10px));width:62px;height:62px;background:#21a99e;font-size:.85rem}
+#interactBtn{right:max(110px,calc(env(safe-area-inset-right) + 110px));bottom:max(43px,calc(env(safe-area-inset-bottom) + 10px));width:62px;height:62px;border-color:#b7fff0;background:radial-gradient(circle at 35% 25%,#63e7cf,#087f78 72%);font-size:1.25rem}
 #coinHud{position:absolute;z-index:5;left:14px;top:calc(96px + env(safe-area-inset-top));display:none;padding:5px 11px;border-radius:9px;background:#101b20dd;color:#ffd45a;border:1px solid #ffd45a88;font-size:1rem;pointer-events:none}
 #shopOverlay{position:absolute;z-index:20;inset:0;display:none;align-items:center;justify-content:center;background:#03090bdc;padding:16px;box-sizing:border-box}
 #shopPanel{width:min(94vw,520px);max-height:88%;overflow:auto;background:#171923;border:4px solid #d9d7e8;border-radius:14px;box-shadow:8px 8px 0 #000a;padding:14px;box-sizing:border-box}
@@ -57,7 +58,7 @@ input{display:none}
 <div id="wrap">
 <canvas id="c" aria-label="게임 화면"></canvas>
 <div id="movePad" aria-label="이동 조이스틱"><div id="moveKnob"></div></div>
-<button id="attackBtn" aria-label="공격">공격</button><button id="interactBtn" aria-label="상호작용">상호작용</button><div id="coinHud">🪙 0</div>
+<button id="attackBtn" aria-label="공격"><span aria-hidden="true">⚔</span><small>공격</small></button><button id="interactBtn" aria-label="상호작용"><span aria-hidden="true">✋</span><small>상호작용</small></button><div id="coinHud">🪙 0</div>
 <div id="shopOverlay"><div id="shopPanel"><div id="shopHead"><span>자판기 상점</span><button id="shopClose">X</button></div><div id="shopCoins">보유 코인　🪙 0</div><div id="shopMessage">품절된 자판기입니다.</div><div id="shopGrid"></div><div id="shopHint">상품을 하나 구매하면 자판기는 사라집니다.</div></div></div>
 <div id="aug"></div>
 <button id="pauseBtn" aria-label="일시 정지">Ⅱ</button>
@@ -840,8 +841,11 @@ function draw(t){
 }
 let last=0;
 function loop(ms){
- movePad.style.display=state==='play'?'block':'none';
- if(state!=='play'&&joyPointer!==null){joyPointer=null;joyX=0;joyY=0;moveKnob.style.transform='translate(0,0)';}
+ const controlsVisible=state==='play'&&!shopOpen;
+ movePad.style.display=controlsVisible?'block':'none';
+ $('attackBtn').style.display=controlsVisible?'flex':'none';
+ $('interactBtn').style.display=controlsVisible&&vending&&Math.hypot(P.x-vending.x,P.y-vending.y)<=92?'flex':'none';
+ if(!controlsVisible&&joyPointer!==null){joyPointer=null;joyX=0;joyY=0;moveKnob.style.transform='translate(0,0)';}
  const dt=Math.min(.033,(ms-last)/1000);last=ms;
  shake*=.88;flash-=dt*3;
  if(stop>0)stop-=dt;else update(state=='over'?dt*.3:dt);
