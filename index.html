@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>섬광 베기 v2.32</title>
+<title>섬광 베기 v2.33</title>
 <meta name="claude:search" content="터치한 곳으로 순식간에 돌진해 적을 베는 빠른 액션 게임입니다. 어두운 청록 바탕에 네온 잔상, 파편, 화면 흔들림 효과가 있습니다. Neon dash slash arena action game.">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&display=swap" rel="stylesheet">
 <style>
@@ -332,9 +332,16 @@ function drawBackroomWalls(){
 function drawBackroomVisibility(){
  if(!P||state==='menu'||mapMode!=='backrooms')return;
  const walls=backroomWalls(),sx=P.x-cam.x,sy=P.y-cam.y,radius=Math.hypot(Math.max(sx,W-sx),Math.max(sy,H-sy))+24,px=P.x,py=P.y,angles=[];
+ // 렌더링된 벽 앞면의 실제 바깥 경계를 시야 판정에 사용한다.
+ const sightBounds=w=>{
+  if(w.w>w.h&&py<w.y){const x=w.x-2,y=w.y-28*.72;return [x,y,x+w.w+4,y+28];}
+  if(w.w<=w.h&&px<w.x){const x=w.x-28*.72,y=w.y-2;return [x,y,x+28,y+w.h+4];}
+  return [w.x,w.y,w.x+w.w,w.y+w.h];
+ };
  for(let i=0;i<144;i++)angles.push(i*Math.PI*2/144);
  for(const w of walls){
-  for(const [x,y] of [[w.x,w.y],[w.x+w.w,w.y],[w.x+w.w,w.y+w.h],[w.x,w.y+w.h]]){
+  const [x1,y1,x2,y2]=sightBounds(w);
+  for(const [x,y] of [[x1,y1],[x2,y1],[x2,y2],[x1,y2]]){
    const dx=x-px,dy=y-py;if(dx*dx+dy*dy<(radius+35)*(radius+35)){const a=(Math.atan2(dy,dx)+TAU)%TAU;angles.push((a-.001+TAU)%TAU,a,(a+.001)%TAU);}
   }
  }
@@ -342,7 +349,8 @@ function drawBackroomVisibility(){
  angles.sort((a,b)=>a-b);
  const rayBox=(a,w)=>{
   const dx=Math.cos(a),dy=Math.sin(a);let enter=-Infinity,exit=Infinity;
-  for(const [o,d,mn,mx] of [[px,dx,w.x,w.x+w.w],[py,dy,w.y,w.y+w.h]]){
+  const [x1,y1,x2,y2]=sightBounds(w);
+  for(const [o,d,mn,mx] of [[px,dx,x1,x2],[py,dy,y1,y2]]){
    if(Math.abs(d)<1e-8){if(o<mn||o>mx)return radius;continue;}
    let t1=(mn-o)/d,t2=(mx-o)/d;if(t1>t2){const q=t1;t1=t2;t2=q;}
    enter=Math.max(enter,t1);exit=Math.min(exit,t2);if(exit<enter)return radius;
@@ -355,7 +363,8 @@ function drawBackroomVisibility(){
  for(const a of angles){
   let dist=radius;
   for(const w of walls){
-   if(px<w.x-radius||px>w.x+w.w+radius||py<w.y-radius||py>w.y+w.h+radius)continue;
+   const [x1,y1,x2,y2]=sightBounds(w);
+   if(px<x1-radius||px>x2+radius||py<y1-radius||py>y2+radius)continue;
    dist=Math.min(dist,rayBox(a,w));
   }
   points.push([px+Math.cos(a)*dist,py+Math.sin(a)*dist]);
