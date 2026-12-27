@@ -346,11 +346,11 @@ function setTetoDestination(x,y){
   P.brPlayerPathI=0;
  }else{P.brPlayerPath=null;P.brPlayerPathI=0;}
 }
-function dash(x,y,autoTeto=false,finalDestination=null){
- if(P.dash){P.next=[x,y,autoTeto,finalDestination];return}
+function dash(x,y,autoTeto=false,finalDestination=null,requestedLen=null){
+ if(P.dash){P.next=[x,y,autoTeto,finalDestination,requestedLen];return}
  const dx=x-P.x,dy=y-P.y,d=Math.hypot(dx,dy);if(d<8)return;
  const consumesAttack=true;if(P.en<1){sfx(900,520,.025,'square',.07);sfx(620,360,.035,'square',.06);return}
- P.en--;const dashLen=sel===2?d:(sel?clamp(d,110,[0,200,240][sel]+U.dist+(fever>0?80:0)):Math.max(d,110));const endX=P.x+dx/d*dashLen,endY=P.y+dy/d*dashLen;if(mapMode==='backrooms'&&backroomFindPath(P.x,P.y,endX,endY,10.5)){P.brPlayerPath=backroomFindPath(P.x,P.y,endX,endY,10.5);P.brPlayerPathI=0;}else P.brPlayerPath=null;if(sel===2){P.tetoHit=[];P.tetoPhase='approach';P.tetoTarget=null;P.tetoLastTarget=null;P.tetoFirstDistance=0;}go(dx/d,dy/d,dashLen);if(sel===2){P.drillDestination=finalDestination?[finalDestination[0],finalDestination[1]]:[P.tx,P.ty];P.tx=P.drillDestination[0];P.ty=P.drillDestination[1];}
+ P.en--;const dashLen=requestedLen!==null?clamp(requestedLen,90,480):(sel===2?d:(sel?clamp(d,110,[0,200,240][sel]+U.dist+(fever>0?80:0)):Math.max(d,110)));const endX=P.x+dx/d*dashLen,endY=P.y+dy/d*dashLen;const path=mapMode==='backrooms'?backroomFindPath(P.x,P.y,endX,endY,sel===2?12:10.5):null;if(path){P.brPlayerPath=path;P.brPlayerPathI=0;}else P.brPlayerPath=null;if(sel===2){P.tetoHit=[];P.tetoPhase='approach';P.tetoTarget=null;P.tetoLastTarget=null;P.tetoFirstDistance=0;}go(dx/d,dy/d,dashLen);if(sel===2){P.drillDestination=finalDestination?[finalDestination[0],finalDestination[1]]:[P.tx,P.ty];P.tx=P.drillDestination[0];P.ty=P.drillDestination[1];}
 }
 function go(ux,uy,len){
  P.ux=ux;P.uy=uy;P.facingX=ux;P.facingY=uy;P.tx=P.x+ux*len;P.ty=P.y+uy*len;
@@ -577,16 +577,9 @@ function update(dt){
     P.brPlayerPathI=0;
     if(!P.brPlayerPath){P.dash=false;P.tetoPhase=null;P.tetoTarget=null;P.drillDestination=null;cuts.forEach(c=>c.live=0);}
    }else if(P.dash){
-    // 벽에 정면으로 부딪히면 충돌한 축의 진행 방향을 반전시켜 튕겨 나온다.
-    const hitX=backroomBlocked(P.x+mx*5,P.y,10.5);
-    const hitY=backroomBlocked(P.x,P.y+my*5,10.5);
-    let rx=hitX?-mx:mx,ry=hitY?-my:my;
-    if(!hitX&&!hitY){rx=-mx;ry=-my;}
-    const rl=Math.hypot(rx,ry)||1;rx/=rl;ry/=rl;
-    const remain=Math.max(110,Math.min(260,Math.hypot(P.tx-P.x,P.ty-P.y)));
-    P.ux=rx;P.uy=ry;P.tx=P.x+rx*remain;P.ty=P.y+ry*remain;
-    P.brPlayerPath=null;P.brPlayerPathI=0;P.stuckT=0;
-    sfx(520,260,.07,'triangle',.07);
+    // 벽에 닿으면 반대 방향으로 튕겨 벽 사이에 갇히지 않도록 안전한 위치에서 돌진을 종료한다.
+    P.dash=false;P.tx=P.x;P.ty=P.y;P.brPlayerPath=null;P.brPlayerPathI=0;P.stuckT=0;
+    cuts.forEach(c=>c.live=0);sfx(520,260,.07,'triangle',.07);
    }else{
     P.brPlayerPath=null;P.brPlayerPathI=0;cuts.forEach(c=>c.live=0);
    }
@@ -920,14 +913,21 @@ function openVending(){
 }
 function closeVending(){if(!shopOpen)return;$('shopOverlay').style.display='none';shopOpen=false;}
 function interact(){if(state!=='play'||shopOpen||!vending)return;if(Math.hypot(P.x-vending.x,P.y-vending.y)<=110)openVending();}
-function attackFacing(){
+function attackFacing(swipePx=0){
  if(state!=='play'||shopOpen||!P||P.dash)return;
  let fx=P.facingX||P.ux||1,fy=P.facingY||P.uy||0,d=Math.hypot(fx,fy);
  if(d<.01){fx=1;fy=0;d=1;}
- const x=P.x+fx/d*360,y=P.y+fy/d*360;
- dash(x,y,sel===2,sel===2?[x,y]:null);
+ const len=clamp(110+Math.min(160,swipePx)*2.15+U.dist+(fever>0?80:0),110,480);
+ const x=P.x+fx/d*len,y=P.y+fy/d*len;
+ dash(x,y,sel===2,sel===2?[x,y]:null,len);
 }
-$('attackBtn').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();attackFacing();});
+let attackPointer=null,attackStartX=0,attackStartY=0,attackSwipe=0;
+const attackBtn=$('attackBtn'),attackHint=attackBtn.querySelector('small');
+attackBtn.addEventListener('pointerdown',e=>{if(state!=='play'||shopOpen||!P||P.dash)return;e.preventDefault();e.stopPropagation();attackPointer=e.pointerId;attackStartX=e.clientX;attackStartY=e.clientY;attackSwipe=0;attackBtn.setPointerCapture(e.pointerId);attackHint.textContent='밀어서 거리';});
+attackBtn.addEventListener('pointermove',e=>{if(e.pointerId!==attackPointer)return;e.preventDefault();attackSwipe=Math.max(attackSwipe,Math.hypot(e.clientX-attackStartX,e.clientY-attackStartY));attackHint.textContent='거리 '+Math.round(clamp(110+Math.min(160,attackSwipe)*2.15,110,480));});
+function finishAttackSwipe(e){if(e.pointerId!==attackPointer)return;e.preventDefault();const distance=attackSwipe;attackPointer=null;attackSwipe=0;attackHint.textContent='공격';attackFacing(distance);}
+attackBtn.addEventListener('pointerup',finishAttackSwipe);
+attackBtn.addEventListener('pointercancel',e=>{if(e.pointerId===attackPointer){attackPointer=null;attackSwipe=0;attackHint.textContent='공격';}});
 $('interactBtn').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();interact();});
 $('shopClose').addEventListener('click',closeVending);
 addEventListener('keydown',e=>{if(e.key.toLowerCase()==='e')interact();if(e.code==='Space')attackFacing();});
