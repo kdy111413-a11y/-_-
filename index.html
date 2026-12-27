@@ -77,6 +77,17 @@ let bossAt,bossN,bossRoom=null,bossGate=null,bossGateTimer=75,bossGateLife=0,bos
 try{best=+localStorage.getItem('flashBest')||0}catch(e){}
 
 const rnd=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+
+const makeGameArt=svg=>{const img=new Image();img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);return img;};
+const VENDING_ART={
+ front:makeGameArt('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 260" shape-rendering="crispEdges"><rect x="8" y="8" width="164" height="244" rx="7" fill="#17121c" stroke="#080910" stroke-width="7"/><rect x="14" y="14" width="152" height="232" fill="#b51e38" stroke="#ed5261" stroke-width="5"/><rect x="20" y="20" width="140" height="30" fill="#d52c48"/><path d="M25 24h112l-18 22H25z" fill="#f5d7d2"/><text x="79" y="40" font-size="13" font-weight="bold" text-anchor="middle" fill="#a51c31">DRINK &amp; SNACK</text><rect x="24" y="58" width="112" height="130" fill="#101b2c" stroke="#292638" stroke-width="6"/><rect x="30" y="64" width="100" height="118" fill="#263b58"/><path d="M32 66h95v112H32z" fill="#39506b" opacity=".5"/><g stroke="#71869a" stroke-width="3"><path d="M30 102h100M30 140h100M30 178h100"/></g><g><rect x="39" y="73" width="15" height="24" fill="#d94858"/><rect x="64" y="73" width="15" height="24" fill="#357ed0"/><rect x="89" y="73" width="15" height="24" fill="#4aab70"/><rect x="114" y="73" width="11" height="24" fill="#5e9eaa"/><rect x="40" y="110" width="18" height="25" fill="#e4a43b"/><rect x="70" y="110" width="18" height="25" fill="#d94b56"/><rect x="100" y="110" width="18" height="25" fill="#3676ca"/><rect x="40" y="148" width="18" height="25" fill="#4aa66c"/><rect x="70" y="148" width="18" height="25" fill="#a04ac0"/><rect x="100" y="148" width="18" height="25" fill="#b68a62"/></g><g fill="#e5e8e8"><rect x="39" y="98" width="16" height="4"/><rect x="64" y="98" width="16" height="4"/><rect x="89" y="98" width="16" height="4"/><rect x="114" y="98" width="12" height="4"/><rect x="40" y="136" width="18" height="4"/><rect x="70" y="136" width="18" height="4"/><rect x="100" y="136" width="18" height="4"/><rect x="40" y="174" width="18" height="4"/><rect x="70" y="174" width="18" height="4"/><rect x="100" y="174" width="18" height="4"/></g><rect x="142" y="59" width="17" height="127" fill="#171923" stroke="#542333" stroke-width="3"/><g fill="#75808d"><rect x="146" y="66" width="9" height="9"/><rect x="146" y="83" width="9" height="4"/><rect x="146" y="94" width="9" height="4"/><rect x="146" y="105" width="9" height="4"/><rect x="146" y="116" width="9" height="4"/><rect x="146" y="127" width="9" height="4"/><rect x="146" y="138" width="9" height="4"/></g><rect x="47" y="197" width="86" height="28" fill="#15151e" stroke="#080910" stroke-width="5"/><rect x="54" y="203" width="72" height="16" fill="#282632"/><rect x="143" y="207" width="13" height="13" fill="#f0c6b2"/><path d="M22 242h23v8H22m113-8h23v8h-23" fill="#171923" stroke="#080910" stroke-width="3"/></svg>'),
+ left:makeGameArt('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 92 260" shape-rendering="crispEdges"><path d="M13 9h62l9 12v220l-9 10H13L5 240V21z" fill="#a91c36" stroke="#080910" stroke-width="6"/><path d="M15 16h52v224H15z" fill="#c92a45" stroke="#ed5964" stroke-width="3"/><path d="M17 115L66 70v27l-49 45z" fill="#f4d5d1"/><path d="M17 150l49-45v18l-49 45z" fill="#f4d5d1"/><path d="M68 22h7v211h-7" fill="#75172d"/><rect x="24" y="244" width="18" height="8" fill="#171923"/><rect x="58" y="244" width="18" height="8" fill="#171923"/></svg>'),
+ right:makeGameArt('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 92 260" shape-rendering="crispEdges"><path d="M13 9h62l9 12v220l-9 10H13L5 240V21z" fill="#a91c36" stroke="#080910" stroke-width="6"/><path d="M15 16h52v224H15z" fill="#c92a45" stroke="#ed5964" stroke-width="3"/><path d="M17 165l49-45v24l-49 45z" fill="#f4d5d1"/><path d="M17 195l49-45v18l-49 45z" fill="#f4d5d1"/><path d="M68 22h7v211h-7" fill="#75172d"/><rect x="24" y="244" width="18" height="8" fill="#171923"/><rect x="58" y="244" width="18" height="8" fill="#171923"/></svg>'),
+ back:makeGameArt('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 150 260" shape-rendering="crispEdges"><path d="M12 8h126v244H12z" fill="#a51b34" stroke="#080910" stroke-width="7"/><path d="M19 16h112v224H19z" fill="#c72a44" stroke="#ef5966" stroke-width="4"/><path d="M27 24h96v180H27z" fill="#c02a43"/><g fill="#72152b"><rect x="36" y="192" width="32" height="5"/><rect x="36" y="203" width="32" height="5"/><rect x="82" y="192" width="32" height="5"/><rect x="82" y="203" width="32" height="5"/></g><path d="M20 18h7v214h-7" fill="#ef5966"/><rect x="26" y="244" width="24" height="8" fill="#171923"/><rect x="101" y="244" width="24" height="8" fill="#171923"/></svg>')
+};
+const BR_WALL_FRONT=makeGameArt('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 96" shape-rendering="crispEdges"><defs><pattern id="checks" width="48" height="32" patternUnits="userSpaceOnUse"><rect width="48" height="32" fill="#a18b45"/><rect width="24" height="16" fill="#ad9850"/><rect x="24" y="16" width="24" height="16" fill="#ad9850"/><path d="M0 0h48v32H0z" fill="none" stroke="#88743b" stroke-width="2"/></pattern><linearGradient id="shade" x2="0" y2="1"><stop stop-color="#d0b75e"/><stop offset=".45" stop-color="#a38b43"/><stop offset="1" stop-color="#716034"/></linearGradient></defs><rect width="512" height="96" fill="#57472a"/><rect x="0" y="12" width="512" height="70" fill="url(#checks)"/><rect x="0" y="0" width="512" height="13" fill="#55452c"/><rect x="0" y="5" width="512" height="5" fill="#8c7440"/><rect x="0" y="82" width="512" height="14" fill="#4a3b2a"/><rect x="0" y="82" width="512" height="5" fill="#78643b"/><path d="M0 15h512M0 78h512" stroke="#d1b95e" stroke-width="2" opacity=".5"/><rect width="512" height="96" fill="url(#shade)" opacity=".15"/></svg>');
+const BR_WALL_SIDE=makeGameArt('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 512" shape-rendering="crispEdges"><defs><pattern id="sidechecks" width="32" height="48" patternUnits="userSpaceOnUse"><rect width="32" height="48" fill="#786638"/><rect width="16" height="24" fill="#a18b45"/><rect x="16" y="24" width="16" height="24" fill="#a18b45"/><path d="M0 0h32v48H0z" fill="none" stroke="#66552f" stroke-width="2"/></pattern></defs><rect width="96" height="512" fill="#463b29"/><rect x="5" y="0" width="80" height="512" fill="url(#sidechecks)"/><path d="M5 0h9v512H5z" fill="#c3a957"/><path d="M78 0h8v512h-8z" fill="#463a28"/><path d="M0 0h96v12H0zM0 498h96v14H0z" fill="#58472e"/><path d="M0 8h96M0 500h96" stroke="#9a8046" stroke-width="4"/></svg>');
+
 function backroomWalls(){
  const size=340,x0=Math.floor((cam.x-850)/size),x1=Math.floor((cam.x+W+850)/size),y0=Math.floor((cam.y-850)/size),y1=Math.floor((cam.y+H+850)/size);
  const gateKey=bossGate?Math.floor(bossGate.x/size)+','+Math.floor(bossGate.y/size):'-';
@@ -249,47 +260,30 @@ function backroomNextStep(f){
 function drawBackroomWalls(){
  const walls=backroomWalls();g.save();g.globalCompositeOperation='source-over';
  for(const w of walls){
-  const horizontal=w.w>w.h,depth=22;
+  const horizontal=w.w>w.h,depth=28;
   const hidden=P&&P.x+12>w.x&&P.x-12<w.x+w.w&&P.y+12>w.y&&P.y-12<w.y+w.h;
-  g.globalAlpha=hidden?.48:1;
+  g.globalAlpha=hidden?.52:1;
   if(horizontal){
    const x=w.x-2,y=w.y-depth*.72,ww=w.w+4,hh=depth;
-   g.fillStyle='#40351b';g.fillRect(x+5,y+7,ww,hh+3);
-   g.fillStyle='#75602b';g.fillRect(x,y+5,ww,hh);
-   g.fillStyle='#d2bd70';g.fillRect(x,y,ww,hh-5);drawWallpaperFace(x,y,ww,hh-5);
-   g.fillStyle='#ead68a';g.fillRect(x,y,ww,4);
-   g.fillStyle='#8c773d';g.fillRect(x,y+hh-7,ww,7);
-   for(let px=x+8;px<x+ww-5;px+=15){
-    g.strokeStyle='#a28b49';g.lineWidth=1;g.beginPath();g.moveTo(px,y+5);g.lineTo(px,y+hh-8);g.stroke();
-    g.fillStyle='#8f793c';g.fillRect(px+3,y+9,2,2);g.fillRect(px-2,y+hh-13,2,2);
-   }
-   const lx=x+ww*.43,lightW=Math.min(54,ww*.16),lightX=lx+lightW/2;
-   const glow=g.createRadialGradient(lightX,y,2,lightX,y,46);
-   glow.addColorStop(0,'rgba(255,226,125,0.17)');glow.addColorStop(1,'rgba(255,220,110,0)');
-   g.fillStyle=glow;g.fillRect(lightX-46,y-46,92,92);
-   g.fillStyle='#fff2a2';g.shadowColor='#ffe987';g.shadowBlur=23;g.fillRect(lx,y-2,lightW,4);g.shadowBlur=0;
+   g.fillStyle='#302a1b';g.fillRect(x+6,y+8,ww,hh+4);
+   if(BR_WALL_FRONT.complete&&BR_WALL_FRONT.naturalWidth)g.drawImage(BR_WALL_FRONT,x,y,ww,hh);
+   else{g.fillStyle='#a18b45';g.fillRect(x,y,ww,hh);}
+   g.fillStyle='#d8c16e';g.fillRect(x,y,ww,4);
+   g.fillStyle='#66532f';g.fillRect(x,y+hh-5,ww,5);
+   g.fillStyle='rgba(255,230,150,.18)';g.fillRect(x+2,y+4,ww-4,2);
   }else{
    const x=w.x-depth*.72,y=w.y-2,ww=depth,hh=w.h+4;
-   g.fillStyle='#40351b';g.fillRect(x+7,y+5,ww+3,hh);
-   g.fillStyle='#75602b';g.fillRect(x+5,y,ww,hh);
-   g.fillStyle='#d2bd70';g.fillRect(x,y,ww-5,hh);drawWallpaperFace(x,y,ww-5,hh);
-   g.fillStyle='#ead68a';g.fillRect(x,y,4,hh);
-   g.fillStyle='#8c773d';g.fillRect(x+ww-8,y,7,hh);
-   for(let py=y+8;py<y+hh-5;py+=15){
-    g.strokeStyle='#a28b49';g.lineWidth=1;g.beginPath();g.moveTo(x+5,py);g.lineTo(x+ww-8,py);g.stroke();
-    g.fillStyle='#8f793c';g.fillRect(x+9,py+3,2,2);g.fillRect(x+ww-13,py-2,2,2);
-   }
-   const ly=y+hh*.43,lightH=Math.min(54,hh*.16),lightY=ly+lightH/2;
-   const glow=g.createRadialGradient(x,lightY,2,x,lightY,46);
-   glow.addColorStop(0,'rgba(255,226,125,0.17)');glow.addColorStop(1,'rgba(255,220,110,0)');
-   g.fillStyle=glow;g.fillRect(x-46,lightY-46,92,92);
-   g.fillStyle='#fff2a2';g.shadowColor='#ffe987';g.shadowBlur=23;g.fillRect(x-2,ly,4,lightH);g.shadowBlur=0;
+   g.fillStyle='#302a1b';g.fillRect(x+7,y+6,ww+4,hh);
+   if(BR_WALL_SIDE.complete&&BR_WALL_SIDE.naturalWidth)g.drawImage(BR_WALL_SIDE,x,y,ww,hh);
+   else{g.fillStyle='#88743b';g.fillRect(x,y,ww,hh);}
+   g.fillStyle='#d8c16e';g.fillRect(x,y,4,hh);
+   g.fillStyle='#443821';g.fillRect(x+ww-6,y,6,hh);
+   g.fillStyle='rgba(255,230,150,.16)';g.fillRect(x+4,y+2,2,hh-4);
   }
   g.globalAlpha=1;
  }
  g.restore();
 }
-
 function drawBackroomVisibility(){
  if(!P||state==='menu'||mapMode!=='backrooms')return;
  const walls=backroomWalls(),sx=P.x-cam.x,sy=P.y-cam.y,radius=Math.hypot(Math.max(sx,W-sx),Math.max(sy,H-sy))+24,px=P.x,py=P.y,angles=[];
@@ -789,9 +783,14 @@ function draw(t){
   g.save();g.translate(c.x,c.y+Math.sin(t*5+c.age)*3);g.fillStyle='#ffd34e';g.strokeStyle='#7a4b14';g.lineWidth=3;g.beginPath();g.arc(0,0,9,0,TAU);g.fill();g.stroke();g.fillStyle='#fff0a0';g.font='bold 10px sans-serif';g.textAlign='center';g.fillText('$',0,4);g.restore();
  }
  if(vending){
-  g.save();g.translate(vending.x,vending.y);g.fillStyle='#191c29';g.fillRect(-20,-31,40,62);g.fillStyle='#c52e49';g.fillRect(-17,-28,34,56);g.fillStyle='#101a28';g.fillRect(-13,-21,26,30);
-  for(let i=0;i<3;i++){g.fillStyle=['#ff6677','#4da8ff','#5cc78b'][i];g.fillRect(-10+i*9,-17,6,13);}
-  g.fillStyle='#292333';g.fillRect(-11,13,22,8);g.fillStyle='#fff';g.font='bold 7px sans-serif';g.textAlign='center';g.fillText('SHOP',0,-24);g.restore();
+  g.save();
+  const dx=P.x-vending.x,dy=P.y-vending.y;
+  const view=Math.abs(dy)>Math.abs(dx)?(dy>=0?'front':'back'):(dx<0?'left':'right');
+  const img=VENDING_ART[view],w=view==='front'?58:view==='back'?48:25,h=84;
+  g.globalAlpha=.32;g.fillStyle='#08070a';g.beginPath();g.ellipse(vending.x,vending.y+17,25,9,0,0,TAU);g.fill();g.globalAlpha=1;
+  if(img&&img.complete&&img.naturalWidth)g.drawImage(img,vending.x-w/2,vending.y-h+18,w,h);
+  else{g.fillStyle='#b51e38';g.fillRect(vending.x-18,vending.y-52,36,68);}
+  g.restore();
  }
  for(const s of shots){line(s.x-s.vx*.08,s.y-s.vy*.08,s.x,s.y,s.mine?'#21e6d8':'#ffd23f',s.mine?7:5)}
  for(const c of cuts){const w=(fever>0?22:9)*c.l;if(c.tetoTrail){line(c.x,c.y,c.x2,c.y2,`rgba(255,255,255,${c.l*.18})`,w*.85);line(c.x,c.y,c.x2,c.y2,`rgba(255,255,255,${c.l*.7})`,w*.32)}else{line(c.x,c.y,c.x2,c.y2,`rgba(33,230,216,${c.l*.6})`,w);line(c.x,c.y,c.x2,c.y2,`rgba(255,255,255,${c.l})`,w*.3)}}
