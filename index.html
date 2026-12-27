@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>섬광 베기</title>
+<title>섬광 베기 v2.12</title>
 <meta name="claude:search" content="터치한 곳으로 순식간에 돌진해 적을 베는 빠른 액션 게임입니다. 어두운 청록 바탕에 네온 잔상, 파편, 화면 흔들림 효과가 있습니다. Neon dash slash arena action game.">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&display=swap" rel="stylesheet">
 <style>
@@ -319,7 +319,7 @@ function drawBackroomVisibility(){
  // 기존 화면을 destination-out으로 지우지 않으므로 보이는 영역은 원래 밝기를 유지한다.
  g.fillStyle='rgba(3,5,10,.84)';g.beginPath();
  g.rect(0,0,W,H);
- points.forEach(([x,y],i)=>{const xx=x-cam.x,yy=y-cam.y;if(i===0)g.moveTo(xx,yy);else g.lineTo(xx,yy);});
+ points.forEach(([x,y],i)=>{const xx=x-cam.x,yy=y-cam.y-.12*xx+W*.06;if(i===0)g.moveTo(xx,yy);else g.lineTo(xx,yy);});
  g.closePath();g.fill('evenodd');g.restore();
 }
 function resize(){const d=Math.min(1.5,devicePixelRatio||1);cv.width=cv.clientWidth*d;cv.height=cv.clientHeight*d;S=Math.min(cv.width,cv.height)/520;W=cv.width/S;H=cv.height/S}
@@ -757,7 +757,7 @@ function draw(t){
   for(let y=off;y<H;y+=40){g.moveTo(0,y);g.lineTo(W,y)}g.stroke();
  }
  g.globalCompositeOperation='lighter';g.lineCap='round';
- g.save();g.translate(-cam.x,-cam.y);
+ g.save();g.translate(-cam.x,-cam.y);g.transform(1,-.12,0,1,0,W*.06);
  
  for(const f of foes){
   // 백룸에서는 화면 밖 적의 스프라이트·그림자 렌더링을 생략해 화면 가장자리 잔상을 방지한다.
@@ -791,9 +791,9 @@ function draw(t){
  for(const s of ghosts){g.save();g.globalAlpha=s.l*.22;if(s.char===2&&IMG.t?.width){const w=62,h=w*IMG.t.height/IMG.t.width;g.shadowColor='#ff3d81';g.shadowBlur=8;g.drawImage(IMG.t,s.x-w/2,s.y-h/2,w,h)}else{g.fillStyle=`rgba(255,61,129,${s.l*.4})`;poly(s.x,s.y,13,4,0);g.fill()}g.restore()}
  for(const s of fx){g.globalAlpha=s.l;line(s.x,s.y,s.x-s.vx*.04,s.y-s.vy*.04,s.c,3)}
  for(const s of rings){g.globalAlpha=s.l;g.strokeStyle=s.c;g.lineWidth=4*s.l;g.beginPath();g.arc(s.x,s.y,s.r,0,TAU);g.stroke()}
- if(mapMode==='backrooms'){drawBackroomWalls();if(bossRoom){const r=bossRoom;g.save();g.globalCompositeOperation='source-over';g.fillStyle='#f0d878';g.font="bold 22px 'Black Han Sans'";g.textAlign='center';g.shadowColor='#352b12';g.shadowBlur=5;g.fillText(r.cleared?'보스 처치 완료':'BOSS ROOM',r.x+r.w/2,r.y+42);g.shadowBlur=0;g.restore();}}
+ if(mapMode==='backrooms'){drawBackroomWalls();for(const f of foes){if(f.hp<=0||f.warn>0)continue;const blocked=backroomWalls().some(w=>{const dx=f.x-P.x,dy=f.y-P.y,steps=24;for(let i=1;i<steps;i++){const q=i/steps,x=P.x+dx*q,y=P.y+dy*q;if(x>w.x&&x<w.x+w.w&&y>w.y&&y<w.y+w.h)return true;}return false;});if(blocked){g.save();g.globalCompositeOperation='source-over';g.globalAlpha=.38;g.fillStyle=['#ff3d81','#ffd23f','#b06bff','#ff5a36'][f.type];poly(f.x,f.y,f.r,[3,4,6,8][f.type],f.rot);g.fill();g.restore();}}if(bossRoom){const r=bossRoom;g.save();g.globalCompositeOperation='source-over';g.fillStyle='#f0d878';g.font="bold 22px 'Black Han Sans'";g.textAlign='center';g.shadowColor='#352b12';g.shadowBlur=5;g.fillText(r.cleared?'보스 처치 완료':'BOSS ROOM',r.x+r.w/2,r.y+42);g.shadowBlur=0;g.restore();}}
  g.globalAlpha=1;
- if((state=='play'||state=='pick')&&(P.safe<=0||P.dash||Math.sin(t*40)>0)){g.globalCompositeOperation='source-over';hero(t)}
+ if((state=='play'||state=='pick')&&(P.safe<=0||P.dash||Math.sin(t*40)>0)){g.globalCompositeOperation='source-over';const insideWall=mapMode==='backrooms'&&backroomWalls().some(w=>P.x+12>w.x&&P.x-12<w.x+w.w&&P.y+12>w.y&&P.y-12<w.y+w.h);g.save();if(insideWall)g.globalAlpha=.48;hero(t);g.restore()}
  g.globalCompositeOperation='source-over';
  if(state=='play'&&bossRoom?.cleared&&(P.x<bossRoom.x-30||P.x>bossRoom.x+bossRoom.w+30||P.y<bossRoom.y-30||P.y>bossRoom.y+bossRoom.h+30)){bossRoom=null;bossGate=null;bossGateTimer=75;brVisibleKey='';brVisibleWalls=[];}
  if(state=='play'&&bossGateNotice>0){g.save();g.globalCompositeOperation='source-over';g.textAlign='center';g.font="bold 20px 'Black Han Sans'";g.fillStyle='#fff0a0';g.shadowColor='#000';g.shadowBlur=5;g.fillText('백룸 어딘가에 보스방이 나타났다!',W/2,135);g.restore();}
@@ -860,7 +860,7 @@ movePad.addEventListener('pointermove',e=>{if(e.pointerId===joyPointer){e.preven
 function releaseJoystick(e){if(e.pointerId!==joyPointer)return;joyPointer=null;joyX=0;joyY=0;moveKnob.style.transform='translate(0,0)';}
 movePad.addEventListener('pointerup',releaseJoystick);
 movePad.addEventListener('pointercancel',releaseJoystick);
-function aim(e){const r=cv.getBoundingClientRect();return[(e.clientX-r.left)/r.width*W+cam.x,(e.clientY-r.top)/r.height*H+cam.y]}
+function aim(e){const r=cv.getBoundingClientRect(),sx=(e.clientX-r.left)/r.width*W,sy=(e.clientY-r.top)/r.height*H;return[sx+cam.x,sy+cam.y+.12*sx-W*.06]}
 function tetoAutoAttack(destination){if(state==='play')dash(destination[0],destination[1],true,destination);}
 cv.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();});
 $('pauseBtn').onclick=()=>{if(state==='play'){state='pause';renderPauseAugments();$('pausePanel').style.display='flex';}};
