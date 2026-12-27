@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>섬광 베기 v2.28</title>
+<title>섬광 베기 v2.29</title>
 <meta name="claude:search" content="터치한 곳으로 순식간에 돌진해 적을 베는 빠른 액션 게임입니다. 어두운 청록 바탕에 네온 잔상, 파편, 화면 흔들림 효과가 있습니다. Neon dash slash arena action game.">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&display=swap" rel="stylesheet">
 <style>
@@ -316,14 +316,14 @@ function drawBackroomWalls(){
    const bx1=b.x-28*.72,bx2=bx1+28,by1=b.y-100,by2=b.y;
    const ix1=Math.max(ax1,bx1),ix2=Math.min(ax2,bx2),iy1=Math.max(ay1,by1),iy2=Math.min(ay2,by2);
    if(ix2<=ix1||iy2<=iy1)continue;
-   g.save();g.globalAlpha=1;
+   g.save();g.globalAlpha=.28;
    if(BR_WALL_FRONT.complete&&BR_WALL_FRONT.naturalWidth){
     const pattern=g.createPattern(BR_WALL_FRONT,'repeat');if(pattern){g.fillStyle=pattern;g.fillRect(ix1,iy1,ix2-ix1,iy2-iy1);}
     else{g.fillStyle='#a18b45';g.fillRect(ix1,iy1,ix2-ix1,iy2-iy1);}
    }else{g.fillStyle='#a18b45';g.fillRect(ix1,iy1,ix2-ix1,iy2-iy1);}
    // 두 검은 상단 띠가 실제로 겹치는 구간만 이어서 칠해 교차부의 띠도 끊기지 않게 한다.
    const sy1=Math.max(ay1,by1),sy2=Math.min(ay1+28,by1+28,iy2);
-   if(sy2>sy1){g.fillStyle='#050608';g.fillRect(ix1,sy1,ix2-ix1,sy2-sy1);}
+   if(sy2>sy1){g.globalAlpha=.28;g.fillStyle='#050608';g.fillRect(ix1,sy1,ix2-ix1,sy2-sy1);}
    g.restore();
   }
  }
@@ -369,6 +369,30 @@ function drawBackroomVisibility(){
  g.closePath();
  // 가짜 벽도 시야 다각형 기준으로 밝고 어두운 영역이 나뉘도록 별도 제외하지 않는다.
  g.fill('evenodd');
+ // 시야 안에 있는 실제 벽의 플레이어 쪽 면은 그림자 마스크 위에 다시 그려 밝기를 보장한다.
+ // 시야 다각형으로 클립하므로 벽 뒤쪽 면이나 가려진 벽은 다시 나타나지 않는다.
+ g.save();g.beginPath();
+ points.forEach(([x,y],i)=>{const xx=x-cam.x,yy=y-cam.y;if(i===0)g.moveTo(xx,yy);else g.lineTo(xx,yy);});
+ g.closePath();g.clip();
+ g.translate(-cam.x,-cam.y);
+ for(const w of walls){
+  if(w.w>w.h){
+   const x=w.x-2,y=w.y-28*.72,ww=w.w+4,hh=28;
+   if(BR_WALL_FRONT.complete&&BR_WALL_FRONT.naturalWidth)g.drawImage(BR_WALL_FRONT,x,y,ww,hh);
+   else{g.fillStyle='#a18b45';g.fillRect(x,y,ww,hh);}
+   g.fillStyle='#d8c16e';g.fillRect(x,y,ww,4);
+   g.fillStyle='#66532f';g.fillRect(x,y+hh-5,ww,5);
+   g.fillStyle='rgba(255,230,150,.18)';g.fillRect(x+2,y+4,ww-4,2);
+  }else{
+   const x=w.x-28*.72,y=w.y-2,ww=28,hh=w.h+4;
+   if(BR_WALL_SIDE.complete&&BR_WALL_SIDE.naturalWidth)g.drawImage(BR_WALL_SIDE,x,y,ww,hh);
+   else{g.fillStyle='#88743b';g.fillRect(x,y,ww,hh);}
+   g.fillStyle='#d8c16e';g.fillRect(x,y,4,hh);
+   g.fillStyle='#443821';g.fillRect(x+ww-6,y,6,hh);
+   g.fillStyle='rgba(255,230,150,.16)';g.fillRect(x+4,y+2,2,hh-4);
+  }
+ }
+ g.restore();
 g.restore();
 }
 function resize(){const d=Math.min(1.5,devicePixelRatio||1);cv.width=cv.clientWidth*d;cv.height=cv.clientHeight*d;S=Math.min(cv.width,cv.height)/520;W=cv.width/S;H=cv.height/S}
