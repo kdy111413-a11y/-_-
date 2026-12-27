@@ -486,7 +486,7 @@ function update(dt){
  for(const s of cuts)if(!s.live||!P||!P.dash)s.l-=dt*4;
  for(const s of ghosts)s.l-=dt*6;
  fx=fx.filter(s=>s.l>0);if(fx.length>250)fx.splice(0,fx.length-250);rings=rings.filter(s=>s.l>0);cuts=cuts.filter(s=>s.l>0);ghosts=ghosts.filter(s=>s.l>0);
- if(state!='play')return;
+ if(state!='play'||shopOpen)return;
  // 하트 드롭은 제거하고, 가끔 코인만 바닥에 생성한다.
  coinSpawnT-=dt;
  if(coinSpawnT<=0&&coins.length<4){
