@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>섬광 베기 v2.36</title>
+<title>섬광 베기 v2.37</title>
 <meta name="claude:search" content="터치한 곳으로 순식간에 돌진해 적을 베는 빠른 액션 게임입니다. 어두운 청록 바탕에 네온 잔상, 파편, 화면 흔들림 효과가 있습니다. Neon dash slash arena action game.">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&display=swap" rel="stylesheet">
 <style>
@@ -331,9 +331,15 @@ function drawBackroomWalls(){
  }
  g.restore();
 }
+function setBackroomProjection(ctx){
+ // 2D 사선 투영: 바닥 좌표는 유지하고 화면 표시만 기울인다.
+ const k=.35,q=.72;
+ ctx.transform(1,0,k,q,-cam.x-k*cam.y-k*H/2,-q*cam.y+(1-q)*H/2);
+}
 function drawBackroomVisibility(){
  if(!P||state==='menu'||mapMode!=='backrooms')return;
  const walls=backroomWalls(),sx=P.x-cam.x,sy=P.y-cam.y,radius=Math.hypot(Math.max(sx,W-sx),Math.max(sy,H-sy))+24,px=P.x,py=P.y;
+ const k=.35,q=.72,project=(x,y)=>[x-cam.x+k*(y-cam.y)-k*H/2,q*(y-cam.y)+(1-q)*H/2];
  const sightKey=brVisibleKey+'|'+Math.round(px/6)+'|'+Math.round(py/6)+'|'+W+'|'+H;
  // 실제 벽의 발자국/앞면만 시야를 막는다. 위로 100px 늘린 가짜 벽은 시야 차폐체가 아니다.
  const sightBounds=w=>{
@@ -388,12 +394,12 @@ function drawBackroomVisibility(){
  g.save();g.setTransform(S,0,0,S,0,0);g.globalCompositeOperation='source-over';
  // 어둠은 시야 바깥에만 적용한다.
  g.fillStyle='rgba(3,5,10,.84)';g.beginPath();g.rect(0,0,W,H);
- points.forEach(([x,y],i)=>{const xx=x-cam.x,yy=y-cam.y;if(i===0)g.moveTo(xx,yy);else g.lineTo(xx,yy);});
+ points.forEach(([x,y],i)=>{const [xx,yy]=project(x,y);if(i===0)g.moveTo(xx,yy);else g.lineTo(xx,yy);});
  g.closePath();g.fill('evenodd');
  // 반투명 가짜 벽은 시야 마스크 이후 별도 시각 레이어로 그린다. 그림자 계산에는 참여하지 않는다.
  g.save();g.beginPath();
- points.forEach(([x,y],i)=>{const xx=x-cam.x,yy=y-cam.y;if(i===0)g.moveTo(xx,yy);else g.lineTo(xx,yy);});
- g.closePath();g.clip();g.translate(-cam.x,-cam.y);
+ points.forEach(([x,y],i)=>{const [xx,yy]=project(x,y);if(i===0)g.moveTo(xx,yy);else g.lineTo(xx,yy);});
+ g.closePath();g.clip();setBackroomProjection(g);
  if(vending){
   g.save();g.globalCompositeOperation='source-over';
   g.globalAlpha=.32;g.fillStyle='#08070a';g.beginPath();g.ellipse(vending.x,vending.y+17,25,9,0,0,TAU);g.fill();g.globalAlpha=1;
@@ -426,8 +432,8 @@ function drawBackroomVisibility(){
  g.restore();
  // 시야 안쪽의 실제 벽 앞면만 밝게 복원한다. 가짜 연장부는 이 단계에서 다시 그리지 않는다.
  g.save();g.beginPath();
- points.forEach(([x,y],i)=>{const xx=x-cam.x,yy=y-cam.y;if(i===0)g.moveTo(xx,yy);else g.lineTo(xx,yy);});
- g.closePath();g.clip();g.translate(-cam.x,-cam.y);
+ points.forEach(([x,y],i)=>{const [xx,yy]=project(x,y);if(i===0)g.moveTo(xx,yy);else g.lineTo(xx,yy);});
+ g.closePath();g.clip();setBackroomProjection(g);
  for(const item of wallData){
   const w=item.w;
   if(w.w>w.h){
@@ -883,7 +889,7 @@ function draw(t){
   for(let y=off;y<H;y+=40){g.moveTo(0,y);g.lineTo(W,y)}g.stroke();
  }
  g.globalCompositeOperation='lighter';g.lineCap='round';
- g.save();g.translate(-cam.x,-cam.y);
+ g.save();if(mapMode==='backrooms')setBackroomProjection(g);else g.translate(-cam.x,-cam.y);
  
  for(const f of foes){
   // 백룸에서는 화면 밖 적의 스프라이트·그림자 렌더링을 생략해 화면 가장자리 잔상을 방지한다.
@@ -986,7 +992,7 @@ movePad.addEventListener('pointermove',e=>{if(e.pointerId===joyPointer){e.preven
 function releaseJoystick(e){if(e.pointerId!==joyPointer)return;joyPointer=null;joyX=0;joyY=0;moveKnob.style.transform='translate(0,0)';}
 movePad.addEventListener('pointerup',releaseJoystick);
 movePad.addEventListener('pointercancel',releaseJoystick);
-function aim(e){const r=cv.getBoundingClientRect(),sx=(e.clientX-r.left)/r.width*W,sy=(e.clientY-r.top)/r.height*H;return[sx+cam.x,sy+cam.y]}
+function aim(e){const r=cv.getBoundingClientRect(),sx=(e.clientX-r.left)/r.width*W,sy=(e.clientY-r.top)/r.height*H;if(mapMode==='backrooms'){const k=.35,q=.72,dy=(sy-(1-q)*H/2)/q,dx=sx+k*H/2-k*dy;return[cam.x+dx,cam.y+dy]}return[sx+cam.x,sy+cam.y]}
 function tetoAutoAttack(destination){if(state==='play')dash(destination[0],destination[1],true,destination);}
 cv.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();});
 $('pauseBtn').onclick=()=>{if(state==='play'){state='pause';renderPauseAugments();$('pausePanel').style.display='flex';}};
