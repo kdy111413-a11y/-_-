@@ -676,19 +676,16 @@ function update(dt){
   }
   const moveLen=Math.min(d,step);
   let moved;
-  if(sel===2&&P.tetoPhase==='return'){
-   // 테토가 원래 위치로 복귀할 때는 벽 충돌과 경로 탐색을 무시한다.
-   moved={x:ox+mx*moveLen,y:oy+my*moveLen,blocked:false};
-  }else if(mapMode==='backrooms'&&P.brPlayerPath&&P.brPlayerPath.length){
-   moved=backroomMove(ox,oy,mx*moveLen,my*moveLen,12);
-  }else if(mapMode==='backrooms'){
+  if(mapMode==='backrooms'){
+   // 일반 이동·돌진·테토 복귀 모두 실제 벽 충돌을 동일하게 적용한다.
    const walls=backroomWalls();
-   moved=backroomMove(ox,oy,mx*moveLen,my*moveLen,10.5,walls);
-  }else moved=backroomMove(ox,oy,mx*moveLen,my*moveLen,12);
-  // 복귀 중이 아닌 이동은 최종 위치에서도 벽 충돌을 다시 검사해 관통을 차단한다.
-  if(mapMode==='backrooms'&&!(sel===2&&P.tetoPhase==='return')&&backroomBlocked(moved.x,moved.y,10.5)){
-   moved={x:ox,y:oy,blocked:true};
-  }
+   moved=backroomMove(ox,oy,mx*moveLen,my*moveLen,12,walls);
+   // 최종 좌표도 재검사해 벽 내부에 남는 예외 상황을 차단한다.
+   if(backroomBlocked(moved.x,moved.y,12,walls)){
+    const safe=backroomResolve(ox,oy,12,walls);
+    moved={x:safe.x,y:safe.y,blocked:true};
+   }
+  }else moved={x:ox+mx*moveLen,y:oy+my*moveLen,blocked:false};
   P.x=moved.x;P.y=moved.y;
   // 벽 모서리에서 제자리 왕복을 막기 위해 정체 시 경로를 재탐색한다.
   if(mapMode==='backrooms'&&P.dash&&!(sel===2&&P.tetoPhase==='return')){
