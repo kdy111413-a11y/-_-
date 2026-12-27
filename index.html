@@ -784,9 +784,9 @@ function draw(t){
  }
  if(vending){
   g.save();
-  const dx=P.x-vending.x,dy=P.y-vending.y;
-  const view=Math.abs(dy)>Math.abs(dx)?(dy>=0?'front':'back'):(dx<0?'left':'right');
-  const img=VENDING_ART[view],w=view==='front'?58:view==='back'?48:25,h=84;
+  // 자판기는 플레이어 위치를 추적하지 않고 항상 고정된 정면을 유지한다.
+  const view='front';
+  const img=VENDING_ART[view],w=58,h=84;
   g.globalAlpha=.32;g.fillStyle='#08070a';g.beginPath();g.ellipse(vending.x,vending.y+17,25,9,0,0,TAU);g.fill();g.globalAlpha=1;
   if(img&&img.complete&&img.naturalWidth)g.drawImage(img,vending.x-w/2,vending.y-h+18,w,h);
   else{g.fillStyle='#b51e38';g.fillRect(vending.x-18,vending.y-52,36,68);}
