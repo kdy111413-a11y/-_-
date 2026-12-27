@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>섬광 베기 v2.33</title>
+<title>섬광 베기 v2.34</title>
 <meta name="claude:search" content="터치한 곳으로 순식간에 돌진해 적을 베는 빠른 액션 게임입니다. 어두운 청록 바탕에 네온 잔상, 파편, 화면 흔들림 효과가 있습니다. Neon dash slash arena action game.">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&display=swap" rel="stylesheet">
 <style>
@@ -378,6 +378,39 @@ function drawBackroomVisibility(){
  g.closePath();
  // 가짜 벽도 시야 다각형 기준으로 밝고 어두운 영역이 나뉘도록 별도 제외하지 않는다.
  g.fill('evenodd');
+ // 가짜 벽은 실제 벽의 그림자 마스크와 분리해, 시야 안에서만 반투명하게 다시 그린다.
+ // 이 레이어는 시야를 막지 않으며 실제 벽의 차폐 판정에도 참여하지 않는다.
+ g.save();
+ g.beginPath();
+ points.forEach(([x,y],i)=>{const xx=x-cam.x,yy=y-cam.y;if(i===0)g.moveTo(xx,yy);else g.lineTo(xx,yy);});
+ g.closePath();g.clip();
+ g.translate(-cam.x,-cam.y);
+ for(const w of walls){
+  const horizontal=w.w>w.h;
+  const x=horizontal?w.x:w.x-28*.72;
+  const y=w.y-100,ww=horizontal?w.w:28,hh=100;
+  g.save();g.globalAlpha=.28;
+  const art=horizontal?BR_WALL_FRONT:BR_WALL_SIDE;
+  if(art.complete&&art.naturalWidth){
+   const pattern=g.createPattern(art,'repeat');
+   if(pattern){g.fillStyle=pattern;g.fillRect(x,y,ww,hh);}
+   else{g.fillStyle=horizontal?'#a18b45':'#88743b';g.fillRect(x,y,ww,hh);}
+  }else{g.fillStyle=horizontal?'#a18b45':'#88743b';g.fillRect(x,y,ww,hh);}
+  if(horizontal){
+   g.fillStyle='#050608';g.fillRect(w.x,y,w.w,28);
+   g.fillStyle='rgba(48,42,27,.65)';g.fillRect(w.x,y,w.w,5);
+   g.fillStyle='rgba(216,193,110,.55)';g.fillRect(w.x,y,w.w,3);
+   g.fillStyle='rgba(48,42,27,.45)';g.fillRect(w.x,y,4,hh);g.fillRect(w.x+w.w-4,y,4,hh);
+  }else{
+   g.fillStyle='#050608';g.fillRect(x,y,ww,w.h);
+   g.fillStyle='rgba(48,42,27,.65)';g.fillRect(x,y,4,hh);
+   g.fillStyle='rgba(216,193,110,.55)';g.fillRect(x,y,3,hh);
+   g.fillStyle='rgba(48,42,27,.45)';g.fillRect(x,y,ww,4);g.fillRect(x,y+hh-4,ww,4);
+  }
+  g.restore();
+ }
+ g.restore();
+
  // 시야 안에 있는 실제 벽의 플레이어 쪽 면은 그림자 마스크 위에 다시 그려 밝기를 보장한다.
  // 시야 다각형으로 클립하므로 벽 뒤쪽 면이나 가려진 벽은 다시 나타나지 않는다.
  g.save();g.beginPath();
