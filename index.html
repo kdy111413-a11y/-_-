@@ -973,7 +973,7 @@ const SHOP_ITEMS=[
  {id:'chips',name:'감자칩',icon:'🍟',price:60,desc:'체력 5 회복',apply:()=>{P.hp=Math.min(P.maxHp,P.hp+5)}},
  {id:'choco',name:'초코바',icon:'🍫',price:70,desc:'공격 피해 +40% · 15초',apply:()=>{P.shopBuffs.push({key:'damageMult',amount:.4,until:time+15});U.damageMult+=.4}},
  {id:'cookie',name:'쿠키',icon:'🍪',price:50,desc:'받는 피해 30% 감소 · 18초',apply:()=>{P.shopBuffs.push({key:'damageTakenMult',amount:.3,until:time+18});U.damageTakenMult*=.7}},
- {id:'candy',name:'사탕',icon:'🍬',price:40,desc:'콤보 유지 시간 +1.5초 · 20초',apply:()=>{P.shopBuffs.push({key:'combo',amount:1.5,until:time+20})}},
+ {id:'candy',name:'사탕',icon:'🍬',price:40,desc:'현재 콤보 유지 시간 +1.5초',apply:()=>{comboT+=1.5}},
  {id:'ice',name:'아이스크림',icon:'🍦',price:65,desc:'체력 8 회복',apply:()=>{P.hp=Math.min(P.maxHp,P.hp+8)}},
  {id:'milk',name:'우유',icon:'🥛',price:75,desc:'최대 체력 +3, 체력 회복',apply:()=>{P.maxHp+=3;P.hp=Math.min(P.maxHp,P.hp+3)}},
  {id:'jelly',name:'젤리',icon:'🟣',price:45,desc:'대시 게이지 1칸 회복',apply:()=>{P.en=Math.min(U.max,P.en+1)}}
