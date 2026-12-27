@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>섬광 베기 v2.36</title>
+<title>섬광 베기 v2.37</title>
 <meta name="claude:search" content="터치한 곳으로 순식간에 돌진해 적을 베는 빠른 액션 게임입니다. 어두운 청록 바탕에 네온 잔상, 파편, 화면 흔들림 효과가 있습니다. Neon dash slash arena action game.">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&display=swap" rel="stylesheet">
 <style>
@@ -338,14 +338,8 @@ function drawBackroomVisibility(){
  const wallFront=w=>w.w>w.h
   ? py < w.y+w.h/2
   : px < w.x+w.w/2;
- const sightBounds=w=>{
-  if(wallFront(w)){
-   if(w.w>w.h)return [w.x-2,w.y-100,w.x+w.w+2,w.y+w.h];
-   const x=w.x-28*.72;
-   return [x,w.y-100,x+28,w.y+w.h];
-  }
-  return [w.x,w.y,w.x+w.w,w.y+w.h];
- };
+ // 시야 차폐는 실제 벽만 담당한다. 가짜 벽은 시각 장식이므로 광선을 막거나 그림자를 만들지 않는다.
+ const sightBounds=w=>[w.x,w.y,w.x+w.w,w.y+w.h];
  for(let i=0;i<144;i++)angles.push(i*Math.PI*2/144);
  for(const w of walls){
   const [x1,y1,x2,y2]=sightBounds(w);
@@ -384,7 +378,27 @@ function drawBackroomVisibility(){
  g.rect(0,0,W,H);
  points.forEach(([x,y],i)=>{const xx=x-cam.x,yy=y-cam.y;if(i===0)g.moveTo(xx,yy);else g.lineTo(xx,yy);});
  g.closePath();
- // 가짜 벽도 시야 다각형 기준으로 밝고 어두운 영역이 나뉘도록 별도 제외하지 않는다.
+ // 가짜 벽 영역은 어둠 마스크에서 구멍으로 빼서 원래 밝기와 반투명도를 그대로 보존한다.
+ // 교차하는 가짜 벽 사각형은 겹치지 않는 조각으로 분해해 교차부에도 그림자가 생기지 않게 한다.
+ const fakeRects=[];
+ for(const w of walls){
+  const rect=w.w>w.h?{x:w.x,y:w.y-100,w:w.w,h:100}:{x:w.x-28*.72,y:w.y-100,w:28,h:100};
+  let pieces=[rect];
+  for(const a of fakeRects){
+   const next=[];
+   for(const b of pieces){
+    const ix1=Math.max(a.x,b.x),iy1=Math.max(a.y,b.y),ix2=Math.min(a.x+a.w,b.x+b.w),iy2=Math.min(a.y+a.h,b.y+b.h);
+    if(ix2<=ix1||iy2<=iy1){next.push(b);continue;}
+    if(iy1>b.y)next.push({x:b.x,y:b.y,w:b.w,h:iy1-b.y});
+    if(iy2<b.y+b.h)next.push({x:b.x,y:iy2,w:b.w,h:b.y+b.h-iy2});
+    if(ix1>b.x)next.push({x:b.x,y:iy1,w:ix1-b.x,h:iy2-iy1});
+    if(ix2<b.x+b.w)next.push({x:ix2,y:iy1,w:b.x+b.w-ix2,h:iy2-iy1});
+   }
+   pieces=next;
+  }
+  fakeRects.push(...pieces);
+ }
+ for(const r of fakeRects){g.moveTo(r.x-cam.x,r.y-cam.y);g.lineTo(r.x+r.w-cam.x,r.y-cam.y);g.lineTo(r.x+r.w-cam.x,r.y+r.h-cam.y);g.lineTo(r.x-cam.x,r.y+r.h-cam.y);g.closePath();}
  g.fill('evenodd');
  // 가짜 벽은 실제 벽의 그림자 마스크와 분리해, 시야 안에서만 반투명하게 다시 그린다.
  // 이 레이어는 시야를 막지 않으며 실제 벽의 차폐 판정에도 참여하지 않는다.
@@ -403,32 +417,7 @@ function drawBackroomVisibility(){
   else{g.fillStyle='#b51e38';g.fillRect(vending.x-18,vending.y-52,36,68);}
   g.restore();
  }
- for(const w of walls){
-  const horizontal=w.w>w.h;
-  const x=horizontal?w.x:w.x-28*.72;
-  const y=w.y-100,ww=horizontal?w.w:28,hh=100;
-  g.save();g.globalAlpha=.28;
-  const art=horizontal?BR_WALL_FRONT:BR_WALL_SIDE;
-  if(art.complete&&art.naturalWidth){
-   const pattern=g.createPattern(art,'repeat');
-   if(pattern){g.fillStyle=pattern;g.fillRect(x,y,ww,hh);}
-   else{g.fillStyle=horizontal?'#a18b45':'#88743b';g.fillRect(x,y,ww,hh);}
-  }else{g.fillStyle=horizontal?'#a18b45':'#88743b';g.fillRect(x,y,ww,hh);}
-  if(horizontal){
-   g.fillStyle='#050608';g.fillRect(w.x,y,w.w,28);
-   g.fillStyle='rgba(48,42,27,.65)';g.fillRect(w.x,y,w.w,5);
-   g.fillStyle='rgba(216,193,110,.55)';g.fillRect(w.x,y,w.w,3);
-   g.fillStyle='rgba(48,42,27,.45)';g.fillRect(w.x,y,4,hh);g.fillRect(w.x+w.w-4,y,4,hh);
-  }else{
-   g.fillStyle='#050608';g.fillRect(x,y,ww,w.h);
-   g.fillStyle='rgba(48,42,27,.65)';g.fillRect(x,y,4,hh);
-   g.fillStyle='rgba(216,193,110,.55)';g.fillRect(x,y,3,hh);
-   g.fillStyle='rgba(48,42,27,.45)';g.fillRect(x,y,ww,4);g.fillRect(x,y+hh-4,ww,4);
-  }
-  g.restore();
- }
- g.restore();
-
+ // 가짜 벽은 마스크의 구멍으로 보존되므로 다시 덧칠하지 않는다.
  // 시야 안에 있는 실제 벽의 플레이어 쪽 면은 그림자 마스크 위에 다시 그려 밝기를 보장한다.
  // 시야 다각형으로 클립하므로 벽 뒤쪽 면이나 가려진 벽은 다시 나타나지 않는다.
  g.save();g.beginPath();
