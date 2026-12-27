@@ -58,7 +58,7 @@ input{display:none}
 <div id="wrap">
 <canvas id="c" aria-label="게임 화면"></canvas>
 <div id="movePad" aria-label="이동 조이스틱"><div id="moveKnob"></div></div>
-<button id="attackBtn" aria-label="공격"><span aria-hidden="true">⚔</span><small>공격</small></button><button id="interactBtn" aria-label="상호작용"><span aria-hidden="true">✋</span><small>상호작용</small></button><div id="coinHud">🪙 0</div>
+<button id="attackBtn" aria-label="공격"><span aria-hidden="true">⚔</span><small>공격</small></button><button id="interactBtn" aria-label="상호작용"><span aria-hidden="true">⌕</span><small>탐색</small></button><div id="coinHud">🪙 0</div>
 <div id="shopOverlay"><div id="shopPanel"><div id="shopHead"><span>자판기 상점</span><button id="shopClose">X</button></div><div id="shopCoins">보유 코인　🪙 0</div><div id="shopMessage">품절된 자판기입니다.</div><div id="shopGrid"></div><div id="shopHint">상품을 하나 구매하면 자판기는 사라집니다.</div></div></div>
 <div id="aug"></div>
 <button id="pauseBtn" aria-label="일시 정지">Ⅱ</button>
@@ -501,8 +501,8 @@ function update(dt){
   }
   vendingSpawnT=rnd(26,39);
  }
- if(vending&&Math.hypot(P.x-vending.x,P.y-vending.y)<92){$('interactBtn').textContent='상점';$('interactBtn').style.opacity='1';}
- else{$('interactBtn').textContent='상호작용';$('interactBtn').style.opacity='.72';}
+ if(vending&&Math.hypot(P.x-vending.x,P.y-vending.y)<110){$('interactBtn').style.opacity='1';}
+ else{$('interactBtn').style.opacity='.72';}
  time+=dt;P.safe-=dt;P.swing-=dt;fever-=dt;comboT-=dt;if(comboT<=0)combo=0;
  if(P.shopBuffs){for(const b of [...P.shopBuffs])if(time>=b.until){if(b.key==='moveSpeed')U.moveSpeed-=b.amount;else if(b.key==='damageMult')U.damageMult-=b.amount;else if(b.key==='regen')U.regen-=b.amount;else if(b.key==='damageTakenMult')U.damageTakenMult/=.7;P.shopBuffs.splice(P.shopBuffs.indexOf(b),1);}}
  if(mapMode==='backrooms'&&!bossRoom){
@@ -892,6 +892,46 @@ async function submit(){
   loadRank();
  }catch(e){$('rank').textContent='점수를 저장하지 못했어요.'}
 }
+
+function openVending(){
+ if(!vending||vending.used||Math.hypot(P.x-vending.x,P.y-vending.y)>110)return;
+ vending.used=true;vending=null;shopOpen=true;
+ $('shopOverlay').style.display='flex';$('shopCoins').textContent='보유 코인　🪙 '+money;
+ $('shopMessage').style.display='none';$('shopGrid').style.display='grid';
+ const items=[
+  {name:'콜라',icon:'🥤',price:45,desc:'체력 5 회복',apply:()=>{P.hp=Math.min(P.maxHp,P.hp+5)}},
+  {name:'번개 음료',icon:'⚡',price:65,desc:'대시 게이지 1칸 회복',apply:()=>{P.en=Math.min(U.max,P.en+1)}},
+  {name:'녹차',icon:'🍵',price:40,desc:'대시 게이지 회복 속도 +35% · 20초',apply:()=>{P.shopBuffs.push({key:'regen',amount:.35,until:time+20});U.regen+=.35}},
+  {name:'감자칩',icon:'🥔',price:45,desc:'체력 5 회복',apply:()=>{P.hp=Math.min(P.maxHp,P.hp+5)}},
+  {name:'초코바',icon:'🍫',price:65,desc:'체력 8 회복',apply:()=>{P.hp=Math.min(P.maxHp,P.hp+8)}},
+  {name:'쿠키',icon:'🍪',price:50,desc:'체력 6 회복',apply:()=>{P.hp=Math.min(P.maxHp,P.hp+6)}},
+  {name:'사탕',icon:'🍬',price:35,desc:'체력 4 회복',apply:()=>{P.hp=Math.min(P.maxHp,P.hp+4)}},
+  {name:'아이스크림',icon:'🍦',price:65,desc:'체력 8 회복',apply:()=>{P.hp=Math.min(P.maxHp,P.hp+8)}},
+  {name:'우유',icon:'🥛',price:75,desc:'최대 체력 +3, 체력 3 회복',apply:()=>{P.maxHp+=3;P.hp=Math.min(P.maxHp,P.hp+3)}},
+  {name:'젤리',icon:'🟣',price:45,desc:'대시 게이지 1칸 회복',apply:()=>{P.en=Math.min(U.max,P.en+1)}}
+ ];
+ const offers=items.slice().sort(()=>Math.random()-.5).slice(0,6).map(it=>({...it,soldOut:Math.random()<.5}));
+ $('shopGrid').innerHTML=offers.map((it,i)=>'<div class="shopItem '+(it.soldOut?'shopSoldOut':'')+'"><div class="shopIcon">'+it.icon+'</div><div class="shopName">'+it.name+'</div><div class="shopDesc">'+it.desc+'</div><div class="shopPrice">🪙 '+it.price+'</div><button class="shopBuy" data-buy="'+i+'" '+(it.soldOut||money<it.price?'disabled':'')+'>'+(it.soldOut?'품절':'구매')+'</button></div>').join('');
+ $('shopGrid').querySelectorAll('[data-buy]').forEach((b,i)=>b.onclick=()=>{
+  const it=offers[i];if(it.soldOut||money<it.price)return;
+  money-=it.price;it.apply();$('coinHud').textContent='🪙 '+money;$('shopCoins').textContent='보유 코인　🪙 '+money;
+  $('shopOverlay').style.display='none';shopOpen=false;sfx(620,980,.12,'triangle',.1);
+ });
+}
+function closeVending(){if(!shopOpen)return;$('shopOverlay').style.display='none';shopOpen=false;}
+function interact(){if(state!=='play'||shopOpen||!vending)return;if(Math.hypot(P.x-vending.x,P.y-vending.y)<=110)openVending();}
+function attackFacing(){
+ if(state!=='play'||shopOpen||!P||P.dash)return;
+ let fx=P.facingX||P.ux||1,fy=P.facingY||P.uy||0,d=Math.hypot(fx,fy);
+ if(d<.01){fx=1;fy=0;d=1;}
+ const x=P.x+fx/d*360,y=P.y+fy/d*360;
+ dash(x,y,sel===2,sel===2?[x,y]:null);
+}
+$('attackBtn').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();attackFacing();});
+$('interactBtn').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();interact();});
+$('shopClose').addEventListener('click',closeVending);
+addEventListener('keydown',e=>{if(e.key.toLowerCase()==='e')interact();if(e.code==='Space')attackFacing();});
+
 loadRank();
 setInterval(()=>{if(document.visibilityState==='visible')loadRank()},15000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')loadRank()});
