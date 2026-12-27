@@ -340,7 +340,7 @@ function start(){
  cam={x:P.x-W/2,y:P.y-H/2};U={max:3,regen:1,wide:0,refund:.2,shock:0,R:0,twin:0,dist:0,drillBounces:0,boom:0,damageMult:1,damageTakenMult:1,drillBoom:0,hairSlow:0,moveSpeed:1,missile:0,levelRegen:1,atk:sel===1?8:sel===2?8:10,lv:{},rareLv:{},rareBoost:0,drillSize:1,drillBlast:1,drillDamageMult:1,chainRamp:0,drillFirst:0,residualBlast:0,mikuDamageMult:1,rotateStorm:0,hairSpeed:0,emergency:0,bloodBonus:0,bloodStacks:0};killXP=0;augmentLevel=0;xpNeed=8;refundStep=0;nextLevelAt=rnd(30,60);levelStartAt=0;bossRewardPending=false;
  if(!sel){U.max=P.en=4;U.wide=6;U.regen=1.15}
  bossAt=Infinity;bossN=1;bossRoom=null;bossGate=null;bossGateTimer=65;bossGateLife=0;bossGateNotice=0;brTileCache.clear();brCacheSweep=0;brVisibleKey='';brVisibleWalls=[];
- foes=[];foeId=0;hearts=[];heartSpawnT=999999;coins=[];coinSpawnT=rnd(8,13);vending=null;vendingSpawnT=rnd(24,34);money=0;shopOpen=false;$('shopOverlay').style.display='none';$('coinHud').textContent='🪙 0';drills=[];shots=[];fx=[];rings=[];cuts=[];ghosts=[];score=combo=comboT=fever=time=0;spawnT=.3;
+ foes=[];foeId=0;hearts=[];heartSpawnT=999999;coins=[];coinSpawnT=rnd(8,13);vending={x:P.x+65,y:P.y,used:false};vendingSpawnT=rnd(24,34);money=0;shopOpen=false;$('shopOverlay').style.display='none';$('coinHud').textContent='🪙 0';drills=[];shots=[];fx=[];rings=[];cuts=[];ghosts=[];score=combo=comboT=fever=time=0;spawnT=.3;
  state='play';$('menu').style.display='none';$('pauseBtn').style.display='block';$('pausePanel').style.display='none';sfx(200,900,.3);
 }
 function tetoTargetOnScreen(f){return f.x+f.r>=cam.x&&f.x-f.r<=cam.x+W&&f.y+f.r>=cam.y&&f.y-f.r<=cam.y+H;}
@@ -499,8 +499,8 @@ function update(dt){
  // 자판기는 일정 간격마다 낮은 확률로 생성된다. 한 번 사용하면 해당 기계는 사라진다.
  vendingSpawnT-=dt;
  if(!vending&&vendingSpawnT<=0){
-  if(Math.random()<.42){
-   const a=rnd(0,TAU),d=Math.max(W,H)*.48+110;let x=P.x+Math.cos(a)*d,y=P.y+Math.sin(a)*d;
+  if(Math.random()<.5){
+   const a=rnd(0,TAU),d=rnd(Math.max(W,H)*.42+80,Math.max(W,H)*.72+180);let x=P.x+Math.cos(a)*d,y=P.y+Math.sin(a)*d;
    if(mapMode==='backrooms'){const p=backroomSafePoint(x,y,24);x=p.x;y=p.y;}
    vending={x,y,used:false};
   }
