@@ -58,7 +58,7 @@ input{display:none}
 <canvas id="c" aria-label="게임 화면"></canvas>
 <div id="movePad" aria-label="이동 조이스틱"><div id="moveKnob"></div></div>
 <button id="attackBtn" aria-label="공격">공격</button><button id="interactBtn" aria-label="상호작용">상호작용</button><div id="coinHud">🪙 0</div>
-<div id="shopOverlay"><div id="shopPanel"><div id="shopHead"><span>자판기 상점</span><button id="shopClose">X</button></div><div id="shopCoins">🪙 0</div><div id="shopMessage">품절된 자판기입니다.</div><div id="shopGrid"></div><div id="shopHint">상품을 하나 구매하면 자판기는 사라집니다.</div></div></div>
+<div id="shopOverlay"><div id="shopPanel"><div id="shopHead"><span>자판기 상점</span><button id="shopClose">X</button></div><div id="shopCoins">보유 코인　🪙 0</div><div id="shopMessage">품절된 자판기입니다.</div><div id="shopGrid"></div><div id="shopHint">상품을 하나 구매하면 자판기는 사라집니다.</div></div></div>
 <div id="aug"></div>
 <button id="pauseBtn" aria-label="일시 정지">Ⅱ</button>
 <div id="pausePanel"><h2>일시 정지</h2><div id="pauseAugments"></div><button id="resumeBtn">계속하기</button><button id="giveUpBtn">포기</button></div>
@@ -967,22 +967,18 @@ function releaseJoystick(e){if(e.pointerId!==joyPointer)return;joyPointer=null;j
 movePad.addEventListener('pointerup',releaseJoystick);
 movePad.addEventListener('pointercancel',releaseJoystick);
 const SHOP_ITEMS=[
- {id:'cola',name:'콜라',icon:'🥤',price:50,desc:'이동 속도 +25% · 18초',apply:()=>{P.shopBuffs.push({key:'moveSpeed',amount:.25,until:time+18});U.moveSpeed+=.25}},
- {id:'energy',name:'번개 음료',icon:'⚡',price:80,desc:'공격 피해 +25% · 18초',apply:()=>{P.shopBuffs.push({key:'damageMult',amount:.25,until:time+18});U.damageMult+=.25}},
- {id:'tea',name:'녹차',icon:'🍵',price:40,desc:'게이지 회복 속도 +35% · 20초',apply:()=>{P.shopBuffs.push({key:'regen',amount:.35,until:time+20});U.regen+=.35}},
- {id:'chips',name:'감자칩',icon:'🍟',price:60,desc:'체력 5 회복',apply:()=>{P.hp=Math.min(P.maxHp,P.hp+5)}},
- {id:'choco',name:'초코바',icon:'🍫',price:70,desc:'공격 피해 +40% · 15초',apply:()=>{P.shopBuffs.push({key:'damageMult',amount:.4,until:time+15});U.damageMult+=.4}},
- {id:'cookie',name:'쿠키',icon:'🍪',price:50,desc:'받는 피해 30% 감소 · 18초',apply:()=>{P.shopBuffs.push({key:'damageTakenMult',amount:.3,until:time+18});U.damageTakenMult*=.7}},
- {id:'candy',name:'사탕',icon:'🍬',price:40,desc:'현재 콤보 유지 시간 +1.5초',apply:()=>{comboT+=1.5}},
+ {id:'chips',name:'감자칩',icon:'🍟',price:45,desc:'체력 5 회복',apply:()=>{P.hp=Math.min(P.maxHp,P.hp+5)}},
  {id:'ice',name:'아이스크림',icon:'🍦',price:65,desc:'체력 8 회복',apply:()=>{P.hp=Math.min(P.maxHp,P.hp+8)}},
- {id:'milk',name:'우유',icon:'🥛',price:75,desc:'최대 체력 +3, 체력 회복',apply:()=>{P.maxHp+=3;P.hp=Math.min(P.maxHp,P.hp+3)}},
- {id:'jelly',name:'젤리',icon:'🟣',price:45,desc:'대시 게이지 1칸 회복',apply:()=>{P.en=Math.min(U.max,P.en+1)}}
+ {id:'milk',name:'우유',icon:'🥛',price:75,desc:'최대 체력 +3, 체력 3 회복',apply:()=>{P.maxHp+=3;P.hp=Math.min(P.maxHp,P.hp+3)}},
+ {id:'bandage',name:'응급 붕대',icon:'🩹',price:90,desc:'체력 15 회복',apply:()=>{P.hp=Math.min(P.maxHp,P.hp+15)}},
+ {id:'tea',name:'녹차',icon:'🍵',price:40,desc:'대시 게이지 회복 속도 +35% · 20초',apply:()=>{P.shopBuffs.push({key:'regen',amount:.35,until:time+20});U.regen+=.35}},
+ {id:'jelly',name:'에너지 젤리',icon:'🟣',price:45,desc:'대시 게이지 1칸 회복',apply:()=>{P.en=Math.min(U.max,P.en+1)}}
 ];
 let vendingOffer=[];
 function openVending(){
  if(!vending||vending.used||Math.hypot(P.x-vending.x,P.y-vending.y)>92)return;
  vending.used=true;const machine=vending;vending=null;shopOpen=true;
- $('shopOverlay').style.display='flex';$('shopCoins').textContent='🪙 '+money;
+ $('shopOverlay').style.display='flex';$('shopCoins').textContent='보유 코인　🪙 '+money;
  $('shopMessage').style.display='none';$('shopGrid').style.display='grid';
  vendingOffer=SHOP_ITEMS.slice().sort(()=>Math.random()-.5).slice(0,6).map(it=>Object.assign({},it,{soldOut:Math.random()<.5}));
  $('shopGrid').innerHTML=vendingOffer.map((it,i)=>'<div class="shopItem '+(it.soldOut?'shopSoldOut':'')+'"><div class="shopIcon">'+it.icon+'</div><div class="shopName">'+it.name+'</div><div class="shopDesc">'+it.desc+'</div><div class="shopPrice">🪙 '+it.price+'</div><button class="shopBuy" data-buy="'+i+'" '+(it.soldOut||money<it.price?'disabled':'')+'>'+(it.soldOut?'품절':'구매')+'</button></div>').join('');
