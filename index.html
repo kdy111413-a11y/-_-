@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>섬광 베기 v2.23</title>
+<title>섬광 베기 v2.24</title>
 <meta name="claude:search" content="터치한 곳으로 순식간에 돌진해 적을 베는 빠른 액션 게임입니다. 어두운 청록 바탕에 네온 잔상, 파편, 화면 흔들림 효과가 있습니다. Neon dash slash arena action game.">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&display=swap" rel="stylesheet">
 <style>
@@ -365,12 +365,7 @@ function drawBackroomVisibility(){
  g.rect(0,0,W,H);
  points.forEach(([x,y],i)=>{const xx=x-cam.x,yy=y-cam.y;if(i===0)g.moveTo(xx,yy);else g.lineTo(xx,yy);});
  g.closePath();
- // 그림자 마스크에서 가짜 벽 연장부는 제외해 실제 벽의 그림자가 가짜 벽까지 덮지 않게 한다.
- for(const w of walls){
-  const horizontal=w.w>w.h;
-  const fx=horizontal?w.x:w.x-28*.72,fy=w.y-100,fw=horizontal?w.w:28,fh=100;
-  g.rect(fx-cam.x,fy-cam.y,fw,fh);
- }
+ // 가짜 벽도 시야 다각형 기준으로 밝고 어두운 영역이 나뉘도록 별도 제외하지 않는다.
  g.fill('evenodd');g.restore();
 }
 function resize(){const d=Math.min(1.5,devicePixelRatio||1);cv.width=cv.clientWidth*d;cv.height=cv.clientHeight*d;S=Math.min(cv.width,cv.height)/520;W=cv.width/S;H=cv.height/S}
