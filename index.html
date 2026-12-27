@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>섬광 베기 v2.14</title>
+<title>섬광 베기 v2.15</title>
 <meta name="claude:search" content="터치한 곳으로 순식간에 돌진해 적을 베는 빠른 액션 게임입니다. 어두운 청록 바탕에 네온 잔상, 파편, 화면 흔들림 효과가 있습니다. Neon dash slash arena action game.">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&display=swap" rel="stylesheet">
 <style>
@@ -258,12 +258,12 @@ function backroomNextStep(f){
  while(f.brPathI<f.brPath.length-1&&Math.hypot(f.brPath[f.brPathI].x-f.x,f.brPath[f.brPathI].y-f.y)<9)f.brPathI++;
  return f.brPath[f.brPathI]||null;
 }
-function backroomSightWalls(){return backroomWalls().flatMap(w=>w.w>w.h?[w,{x:w.x,y:w.y-100,w:w.w,h:100}]:[w,{x:w.x-100,y:w.y,w:100,h:w.h}]);}
+function backroomSightWalls(){return backroomWalls().flatMap(w=>[w,{x:w.x,y:w.y-100,w:w.w,h:100}]);}
 function drawBackroomWalls(){
  const walls=backroomWalls();g.save();g.globalCompositeOperation='source-over';
  for(const w of walls){
   const horizontal=w.w>w.h,depth=28;
-  const hidden=P&&(horizontal?P.x+12>w.x&&P.x-12<w.x+w.w&&P.y+12>w.y-100&&P.y-12<w.y+w.h:P.x+12>w.x-100&&P.x-12<w.x+w.w&&P.y+12>w.y&&P.y-12<w.y+w.h);
+  const hidden=P&&P.x+12>w.x&&P.x-12<w.x+w.w&&P.y+12>w.y-100&&P.y-12<w.y+w.h;
   g.globalAlpha=hidden?.52:1;
   if(horizontal){
    const x=w.x-2,y=w.y-depth*.72,ww=w.w+4,hh=depth,extensionH=100,exY=w.y-extensionH;
@@ -283,15 +283,15 @@ function drawBackroomWalls(){
    g.fillStyle='#66532f';g.fillRect(x,y+hh-5,ww,5);
    g.fillStyle='rgba(255,230,150,.18)';g.fillRect(x+2,y+4,ww-4,2);
   }else{
-   const x=w.x-depth*.72,y=w.y-2,ww=depth,hh=w.h+4,extensionW=100,exX=w.x-extensionW;
-   // 세로벽도 왼쪽으로 통과 가능한 시각 연장부를 만든다. 충돌 박스에는 추가하지 않는다.
+   const x=w.x-depth*.72,y=w.y-2,ww=depth,hh=w.h+4,extensionH=100,exY=w.y-extensionH;
+   // 세로벽도 위쪽으로만 통과 가능한 시각 연장부를 만든다. 옆으로 넓히지 않으며 충돌 박스에는 추가하지 않는다.
    g.save();g.globalAlpha=1;
-   g.fillStyle='rgba(24,20,13,.62)';g.fillRect(exX+7,w.y+6,extensionW,w.h);
-   if(BR_WALL_SIDE.complete&&BR_WALL_SIDE.naturalWidth){const pattern=g.createPattern(BR_WALL_SIDE,'repeat');if(pattern){g.fillStyle=pattern;g.fillRect(exX,w.y,extensionW,w.h);}}
-   else{g.fillStyle='#88743b';g.fillRect(exX,w.y,extensionW,w.h);}
-   g.fillStyle='rgba(48,42,27,.65)';g.fillRect(exX,w.y,4,w.h);
-   g.fillStyle='rgba(216,193,110,.55)';g.fillRect(exX,w.y,3,w.h);
-   g.fillStyle='rgba(48,42,27,.45)';g.fillRect(exX,w.y,extensionW,4);g.fillRect(exX,w.y+w.h-4,extensionW,4);
+   g.fillStyle='rgba(24,20,13,.62)';g.fillRect(x+7,exY+8,ww,extensionH);
+   if(BR_WALL_SIDE.complete&&BR_WALL_SIDE.naturalWidth){const pattern=g.createPattern(BR_WALL_SIDE,'repeat');if(pattern){g.fillStyle=pattern;g.fillRect(x,exY,ww,extensionH);}}
+   else{g.fillStyle='#88743b';g.fillRect(x,exY,ww,extensionH);}
+   g.fillStyle='rgba(48,42,27,.65)';g.fillRect(x,exY,4,extensionH);
+   g.fillStyle='rgba(216,193,110,.55)';g.fillRect(x,exY,3,extensionH);
+   g.fillStyle='rgba(48,42,27,.45)';g.fillRect(x,exY,ww,4);g.fillRect(x,exY+extensionH-4,ww,4);
    g.restore();
    g.fillStyle='#302a1b';g.fillRect(x+7,y+6,ww+4,hh);
    if(BR_WALL_SIDE.complete&&BR_WALL_SIDE.naturalWidth)g.drawImage(BR_WALL_SIDE,x,y,ww,hh);
